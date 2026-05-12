@@ -66,7 +66,7 @@ export default function EditProfile() {
         <Button
           variant="ghost"
           onClick={() => navigate('/dashboard')}
-          className="mb-6 gap-2 text-[hsl(var(--theater-cream))] hover:text-[hsl(var(--theater-gold))]"
+          className="mb-6 gap-2 text-[hsl(var(--foreground))] hover:text-[hsl(var(--theater-gold))]"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Dashboard
@@ -192,7 +192,7 @@ export default function EditProfile() {
 
               <Button
                 type="submit"
-                className="w-full bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-white gap-2"
+                className="w-full bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-[hsl(var(--primary-foreground))] gap-2"
                 disabled={saving}
               >
                 <Save className="w-4 h-4" />

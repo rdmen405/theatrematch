@@ -61,7 +61,7 @@ function MatchCard({ match, onNotify }: { match: MatchResult; onNotify?: () => v
           </div>
           <div className={`flex-shrink-0 flex flex-col items-center px-3 py-2 rounded-xl border ${scoreBg}`}>
             <span className={`text-2xl font-bold ${scoreColor}`}>{score}</span>
-            <span className="text-xs text-muted-foreground">match</span>
+            <span className="text-xs text-[hsl(var(--muted-foreground))]">match</span>
           </div>
         </div>
       </CardHeader>
@@ -81,21 +81,21 @@ function MatchCard({ match, onNotify }: { match: MatchResult; onNotify?: () => v
           </Badge>
         </div>
 
-        <p className="text-sm text-muted-foreground line-clamp-3">{program.description}</p>
+        <p className="text-sm text-[hsl(var(--foreground))] line-clamp-3 opacity-80">{program.description}</p>
 
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <div className="flex items-center justify-between text-xs text-[hsl(var(--muted-foreground))]">
             <span>Match Breakdown</span>
           </div>
           <div className="grid grid-cols-5 gap-1">
             <div className="text-center">
-              <div className="text-xs text-muted-foreground mb-1">Voice</div>
+              <div className="text-xs text-[hsl(var(--muted-foreground))] mb-1">Voice</div>
               <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                 <div className="h-full bg-[hsl(var(--theater-red))] rounded-full" style={{ width: `${breakdown.vocalRangeScore}%` }} />
               </div>
             </div>
             <div className="text-center">
-              <div className="text-xs text-muted-foreground mb-1">Age</div>
+              <div className="text-xs text-[hsl(var(--muted-foreground))] mb-1">Age</div>
               <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                 <div className="h-full bg-[hsl(var(--theater-gold))] rounded-full" style={{ width: `${breakdown.ageScore}%` }} />
               </div>
@@ -140,7 +140,7 @@ function MatchCard({ match, onNotify }: { match: MatchResult; onNotify?: () => v
           <Button
             variant="outline"
             size="sm"
-            className="w-full gap-2 border-[hsl(var(--theater-red))]/30 text-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))]/10"
+            className="w-full gap-2 border-[hsl(var(--theater-red))]/50 text-[hsl(var(--primary-foreground))] bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/80]"
             onClick={onNotify}
           >
             <Bell className="w-4 h-4" />
@@ -208,7 +208,7 @@ export default function Dashboard() {
           <CardContent>
             <Button
               onClick={() => navigate('/profile/create')}
-              className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-white gap-2"
+              className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-[hsl(var(--primary-foreground))] gap-2"
             >
               <Sparkles className="w-4 h-4" />
               Create Profile
@@ -240,7 +240,7 @@ export default function Dashboard() {
               variant="ghost"
               size="sm"
               onClick={() => navigate('/profile/edit')}
-              className="gap-2 text-[hsl(var(--theater-cream))] hover:text-[hsl(var(--theater-gold))]"
+              className="gap-2 text-[hsl(var(--foreground))] hover:text-[hsl(var(--theater-gold))]"
             >
               <User className="w-4 h-4" />
               <span className="hidden sm:inline">{profile.name}</span>
@@ -249,7 +249,7 @@ export default function Dashboard() {
               variant="ghost"
               size="sm"
               onClick={logout}
-              className="gap-2 text-[hsl(var(--muted-foreground))] hover:text-red-400"
+              className="gap-2 text-[hsl(var(--foreground))] hover:text-red-400"
             >
               <LogOut className="w-4 h-4" />
             </Button>
@@ -266,8 +266,8 @@ export default function Dashboard() {
                 <Trophy className="w-5 h-5 text-[hsl(var(--theater-red))]" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-[hsl(var(--theater-cream))]">{allMatches.length}</div>
-                <div className="text-xs text-muted-foreground">Total Programs</div>
+                <div className="text-2xl font-bold text-[hsl(var(--foreground))]">{allMatches.length}</div>
+                <div className="text-xs text-[hsl(var(--muted-foreground))]">Total Programs</div>
               </div>
             </CardContent>
           </Card>
@@ -279,7 +279,7 @@ export default function Dashboard() {
               </div>
               <div>
                 <div className="text-2xl font-bold text-emerald-400">{highMatches.length}</div>
-                <div className="text-xs text-muted-foreground">High Matches</div>
+                <div className="text-xs text-[hsl(var(--muted-foreground))]">High Matches</div>
               </div>
             </CardContent>
           </Card>
@@ -291,7 +291,7 @@ export default function Dashboard() {
               </div>
               <div>
                 <div className="text-2xl font-bold text-[hsl(var(--theater-gold))]">{freePrograms.length}</div>
-                <div className="text-xs text-muted-foreground">Free/Scholarship</div>
+                <div className="text-xs text-[hsl(var(--muted-foreground))]">Free/Scholarship</div>
               </div>
             </CardContent>
           </Card>
@@ -303,7 +303,7 @@ export default function Dashboard() {
               </div>
               <div>
                 <div className="text-2xl font-bold text-blue-400">{notifications.length}</div>
-                <div className="text-xs text-muted-foreground">Alerts Sent</div>
+                <div className="text-xs text-[hsl(var(--muted-foreground))]">Alerts Sent</div>
               </div>
             </CardContent>
           </Card>
@@ -314,21 +314,21 @@ export default function Dashboard() {
           <CardContent className="p-4 flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
               <User className="w-4 h-4 text-[hsl(var(--theater-gold))]" />
-              <span className="text-[hsl(var(--theater-cream))] font-medium">{profile.name}</span>
+              <span className="text-[hsl(var(--foreground))] font-medium">{profile.name}</span>
             </div>
             <div className="flex items-center gap-2">
               <Star className="w-4 h-4 text-[hsl(var(--theater-gold))]" />
-              <span className="text-muted-foreground">Age {profile.age}</span>
+              <span className="text-[hsl(var(--foreground))]">Age {profile.age}</span>
             </div>
             <div className="flex items-center gap-2">
               <Mic className="w-4 h-4 text-[hsl(var(--theater-red))]" />
-              <span className="text-muted-foreground">{profile.vocalRange}</span>
+              <span className="text-[hsl(var(--foreground))]">{profile.vocalRange}</span>
             </div>
             <div className="flex items-center gap-2">
               <MapPin className="w-4 h-4 text-[hsl(var(--theater-red))]" />
-              <span className="text-muted-foreground">{profile.location}</span>
+              <span className="text-[hsl(var(--foreground))]">{profile.location}</span>
             </div>
-            <Badge variant="outline">{profile.experienceLevel}</Badge>
+            <Badge variant="outline" className="text-[hsl(var(--foreground))] border-[hsl(var(--border))]">{profile.experienceLevel}</Badge>
             <Button
               variant="ghost"
               size="sm"
@@ -343,11 +343,11 @@ export default function Dashboard() {
         {/* Matches Section */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-2xl font-bold text-[hsl(var(--theater-cream))] flex items-center gap-2">
+            <h2 className="text-2xl font-bold text-[hsl(var(--foreground))] flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-[hsl(var(--theater-gold))]" />
               Your Matches
             </h2>
-            <p className="text-muted-foreground text-sm mt-1">
+            <p className="text-[hsl(var(--muted-foreground))] text-sm mt-1">
               Programs ranked by match score based on your profile
             </p>
           </div>
@@ -356,20 +356,30 @@ export default function Dashboard() {
               variant={showFreeOnly ? 'default' : 'outline'}
               size="sm"
               onClick={() => setShowFreeOnly(!showFreeOnly)}
-              className={`gap-2 ${showFreeOnly ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''}`}
+              className={`gap-2 ${
+                showFreeOnly
+                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                  : 'border-[hsl(var(--border))] text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]'
+              }`}
             >
               <Filter className="w-4 h-4" />
-              {showFreeOnly ? 'Free Only' : 'Free Only'}
+              Free Only
             </Button>
           </div>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
           <TabsList className="bg-[hsl(var(--theater-velvet))] border border-[hsl(var(--theater-velvet))]">
-            <TabsTrigger value="all" className="data-[state=active]:bg-[hsl(var(--theater-red))] data-[state=active]:text-white">
+            <TabsTrigger
+              value="all"
+              className="text-[hsl(var(--foreground))] data-[state=active]:bg-[hsl(var(--theater-red))] data-[state=active]:text-white"
+            >
               All Matches ({allMatches.length})
             </TabsTrigger>
-            <TabsTrigger value="high" className="data-[state=active]:bg-[hsl(var(--theater-red))] data-[state=active]:text-white">
+            <TabsTrigger
+              value="high"
+              className="text-[hsl(var(--foreground))] data-[state=active]:bg-[hsl(var(--theater-red))] data-[state=active]:text-white"
+            >
               High Matches ({highMatches.length})
             </TabsTrigger>
           </TabsList>

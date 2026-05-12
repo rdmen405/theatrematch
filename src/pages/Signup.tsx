@@ -120,14 +120,14 @@ export default function Signup() {
             <CardFooter className="flex flex-col gap-3">
               <Button
                 type="submit"
-                className="w-full bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-white"
+                className="w-full bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-[hsl(var(--primary-foreground))]"
                 disabled={loading}
               >
                 {loading ? 'Creating account...' : 'Create Account'}
               </Button>
               <p className="text-sm text-muted-foreground text-center">
                 Already have an account?{' '}
-                <Link to="/login" className="text-[hsl(var(--theater-red))] hover:underline font-medium">
+                <Link to="/login" className="text-[hsl(var(--primary))] hover:underline font-medium">
                   Sign in
                 </Link>
               </p>
