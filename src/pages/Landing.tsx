@@ -23,7 +23,7 @@ export default function Landing() {
             <span className="block text-[hsl(var(--theater-gold))]">Stage</span>
           </h1>
 
-          <p className="mt-6 text-lg text-[hsl(var(--muted-foreground))] max-w-2xl mx-auto leading-relaxed">
+          <p className="mt-6 text-lg text-[hsl(var(--foreground))] max-w-2xl mx-auto leading-relaxed opacity-80">
             TheatreMatch uses AI to connect actors with regional theater programs,
             summer stocks, and training conservatories. Get personalized match scores,
             find scholarship opportunities, and never miss a deadline.
@@ -53,8 +53,8 @@ export default function Landing() {
               <div className="w-14 h-14 rounded-2xl bg-[hsl(var(--theater-red))]/10 flex items-center justify-center mx-auto mb-5">
                 <Sparkles className="w-7 h-7 text-[hsl(var(--theater-red))]" />
               </div>
-              <h3 className="text-xl font-bold text-[hsl(var(--theater-cream))] mb-3">AI Matching Engine</h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <h3 className="text-xl font-bold text-[hsl(var(--foreground))] mb-3">AI Matching Engine</h3>
+              <p className="text-[hsl(var(--foreground))] leading-relaxed opacity-80">
                 Our algorithm analyzes your vocal range, age, location, and experience to calculate
                 a personalized match score for every program.
               </p>
@@ -66,8 +66,8 @@ export default function Landing() {
               <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-5">
                 <GraduationCap className="w-7 h-7 text-emerald-400" />
               </div>
-              <h3 className="text-xl font-bold text-[hsl(var(--theater-cream))] mb-3">Scholarship Scanner</h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <h3 className="text-xl font-bold text-[hsl(var(--foreground))] mb-3">Scholarship Scanner</h3>
+              <p className="text-[hsl(var(--foreground))] leading-relaxed opacity-80">
                 Automatically identifies free programs, stipends, and scholarship opportunities
                 by scanning program descriptions for key terms.
               </p>
@@ -79,8 +79,8 @@ export default function Landing() {
               <div className="w-14 h-14 rounded-2xl bg-blue-500/10 flex items-center justify-center mx-auto mb-5">
                 <Bell className="w-7 h-7 text-blue-400" />
               </div>
-              <h3 className="text-xl font-bold text-[hsl(var(--theater-cream))] mb-3">Instant Alerts</h3>
-              <p className="text-muted-foreground leading-relaxed">
+              <h3 className="text-xl font-bold text-[hsl(var(--foreground))] mb-3">Instant Alerts</h3>
+              <p className="text-[hsl(var(--foreground))] leading-relaxed opacity-80">
                 Get notified via email or SMS when a high-match program is found.
                 Never miss an audition deadline again.
               </p>
@@ -107,8 +107,8 @@ export default function Landing() {
                 <step.icon className="w-6 h-6 text-[hsl(var(--theater-red))]" />
               </div>
               <div className="text-xs font-bold text-[hsl(var(--theater-gold))] mb-1">STEP {i + 1}</div>
-              <h4 className="font-bold text-[hsl(var(--theater-cream))] mb-2">{step.title}</h4>
-              <p className="text-sm text-muted-foreground">{step.desc}</p>
+              <h4 className="font-bold text-[hsl(var(--foreground))] mb-2">{step.title}</h4>
+              <p className="text-sm text-[hsl(var(--foreground))] opacity-75">{step.desc}</p>
             </div>
           ))}
         </div>

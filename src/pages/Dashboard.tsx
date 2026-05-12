@@ -370,16 +370,10 @@ export default function Dashboard() {
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
           <TabsList className="bg-[hsl(var(--theater-velvet))] border border-[hsl(var(--theater-velvet))]">
-            <TabsTrigger
-              value="all"
-              className="text-[hsl(var(--foreground))] data-[state=active]:bg-[hsl(var(--theater-red))] data-[state=active]:text-white"
-            >
+            <TabsTrigger value="all">
               All Matches ({allMatches.length})
             </TabsTrigger>
-            <TabsTrigger
-              value="high"
-              className="text-[hsl(var(--foreground))] data-[state=active]:bg-[hsl(var(--theater-red))] data-[state=active]:text-white"
-            >
+            <TabsTrigger value="high">
               High Matches ({highMatches.length})
             </TabsTrigger>
           </TabsList>
