@@ -1,0 +1,91 @@
+export interface ActorProfile {
+  id: string;
+  userId: string;
+  name: string;
+  age: number;
+  vocalRange: VocalRange;
+  location: string;
+  experienceLevel: ExperienceLevel;
+  bio: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type VocalRange = 
+  | 'Soprano'
+  | 'Mezzo-Soprano'
+  | 'Alto'
+  | 'Tenor'
+  | 'Baritone'
+  | 'Bass'
+  | 'Countertenor';
+
+export type ExperienceLevel = 
+  | 'Beginner'
+  | 'Intermediate'
+  | 'Advanced'
+  | 'Professional';
+
+export interface TheaterProgram {
+  id: string;
+  name: string;
+  theater: string;
+  location: string;
+  type: ProgramType;
+  description: string;
+  vocalRangeNeeded: VocalRange[];
+  ageRange: { min: number; max: number };
+  experienceLevel: ExperienceLevel;
+  isScholarship: boolean;
+  scholarshipDetails: string | null;
+  deadline: string;
+  startDate: string;
+  duration: string;
+  stipend: string | null;
+  tuition: string | null;
+  url: string;
+  imageUrl: string;
+}
+
+export type ProgramType = 
+  | 'Summer Stock'
+  | 'Regional Theater'
+  | 'Training Conservatory'
+  | 'Apprenticeship'
+  | 'Workshop'
+  | 'Fellowship';
+
+export interface MatchResult {
+  program: TheaterProgram;
+  score: number;
+  breakdown: MatchBreakdown;
+  isHighMatch: boolean;
+}
+
+export interface MatchBreakdown {
+  vocalRangeScore: number;
+  ageScore: number;
+  locationScore: number;
+  experienceScore: number;
+  scholarshipBonus: number;
+}
+
+export interface Notification {
+  id: string;
+  userId: string;
+  programId: string;
+  programName: string;
+  theaterName: string;
+  matchScore: number;
+  type: 'email' | 'sms';
+  status: 'pending' | 'sent' | 'failed';
+  createdAt: string;
+  sentAt: string | null;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: string;
+}

@@ -1,0 +1,195 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { ActorProfile, VocalRange, ExperienceLevel } from '@/types';
+import { saveProfile, generateId } from '@/lib/storage';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Slider } from '@/components/ui/slider';
+import { Music, User, MapPin, Mic, Star, ArrowRight } from 'lucide-react';
+
+const VOCAL_RANGES: VocalRange[] = [
+  'Soprano', 'Mezzo-Soprano', 'Alto', 'Tenor', 'Baritone', 'Bass', 'Countertenor',
+];
+
+const EXPERIENCE_LEVELS: ExperienceLevel[] = [
+  'Beginner', 'Intermediate', 'Advanced', 'Professional',
+];
+
+export default function CreateProfile() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  const [name, setName] = useState(user?.name || '');
+  const [age, setAge] = useState(25);
+  const [vocalRange, setVocalRange] = useState<VocalRange>('Tenor');
+  const [location, setLocation] = useState('');
+  const [experienceLevel, setExperienceLevel] = useState<ExperienceLevel>('Intermediate');
+  const [bio, setBio] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+
+    setSaving(true);
+
+    const profile: ActorProfile = {
+      id: generateId(),
+      userId: user.id,
+      name,
+      age,
+      vocalRange,
+      location,
+      experienceLevel,
+      bio,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    saveProfile(profile);
+    setSaving(false);
+    navigate('/dashboard');
+  };
+
+  return (
+    <div className="min-h-screen bg-[hsl(var(--theater-dark))] p-4">
+      <div className="max-w-2xl mx-auto pt-8 pb-16">
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[hsl(var(--theater-red))] mb-4 theater-glow">
+            <Music className="w-7 h-7 text-[hsl(var(--primary-foreground))]" />
+          </div>
+          <h1 className="text-3xl font-bold text-[hsl(var(--theater-cream))]">
+            Create Your Actor Profile
+          </h1>
+          <p className="text-[hsl(var(--muted-foreground))] mt-2">
+            This helps our matching engine find the best opportunities for you.
+          </p>
+        </div>
+
+        <Card className="border-[hsl(var(--theater-velvet))] bg-[hsl(var(--card))] shadow-xl">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <User className="w-5 h-5 text-[hsl(var(--theater-red))]" />
+              Profile Details
+            </CardTitle>
+            <CardDescription>All fields are used to calculate your match scores.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="name">Full Name</Label>
+                <Input
+                  id="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Star className="w-4 h-4 text-[hsl(var(--theater-gold))]" />
+                  Age: <span className="font-bold text-[hsl(var(--theater-gold))]">{age}</span>
+                </Label>
+                <Slider
+                  value={[age]}
+                  onValueChange={([v]) => setAge(v)}
+                  min={16}
+                  max={65}
+                  step={1}
+                  className="w-full"
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>16</span>
+                  <span>65</span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Mic className="w-4 h-4 text-[hsl(var(--theater-red))]" />
+                  Vocal Range
+                </Label>
+                <Select value={vocalRange} onValueChange={(v) => setVocalRange(v as VocalRange)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select vocal range" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {VOCAL_RANGES.map((range) => (
+                      <SelectItem key={range} value={range}>
+                        {range}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <MapPin className="w-4 h-4 text-[hsl(var(--theater-red))]" />
+                  Location
+                </Label>
+                <Input
+                  placeholder="e.g., Chicago, IL or New York, NY"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  required
+                />
+                <p className="text-xs text-muted-foreground">
+                  Enter city and state for regional matching (e.g., "Austin, TX")
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Star className="w-4 h-4 text-[hsl(var(--theater-red))]" />
+                  Experience Level
+                </Label>
+                <Select
+                  value={experienceLevel}
+                  onValueChange={(v) => setExperienceLevel(v as ExperienceLevel)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select experience level" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EXPERIENCE_LEVELS.map((level) => (
+                      <SelectItem key={level} value={level}>
+                        {level}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="bio">Bio (Optional)</Label>
+                <Textarea
+                  id="bio"
+                  placeholder="Tell us a bit about your training, notable roles, and what you're looking for..."
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  rows={4}
+                />
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-white gap-2"
+                disabled={saving}
+              >
+                {saving ? 'Saving...' : 'Create Profile & View Matches'}
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
