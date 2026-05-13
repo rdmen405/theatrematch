@@ -49,10 +49,13 @@ serve(async (req) => {
 
     // Fetch the page HTML
     let html: string;
+    let fetchError: string | null = null;
     try {
       const response = await fetch(url, {
         headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; TheatreMatchBot/1.0; +https://theatrematch.app)",
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9",
         },
       });
       html = await response.text();
@@ -64,16 +67,50 @@ serve(async (req) => {
       );
     }
 
-    // Extract visible text (strip HTML tags, scripts, styles)
-    const textContent = html
+    // Check if the page requires JavaScript
+    const isJsRequired = html.includes("JavaScript to be enabled") ||
+      html.includes("JavaScript is required") ||
+      html.includes("enable JavaScript") ||
+      html.includes("js-enabled") ||
+      html.includes("noscript") && html.length < 5000;
+
+    // Try to extract useful info from meta tags and structured data even on JS sites
+    let textContent = html
       .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "")
       .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "")
+      .replace(/<noscript[^>]*>[\s\S]*?<\/noscript>/gi, "")
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
       .trim()
       .substring(0, 12000);
 
+    // Extract meta description and title for JS-required sites
+    const metaDescription = (html.match(/<meta[^>]+name="description"[^>]+content="([^"]+)"/i) ||
+      html.match(/<meta[^>]+content="([^"]+)"[^>]+name="description"/i))?.[1] || "";
+
+    const ogDescription = (html.match(/<meta[^>]+property="og:description"[^>]+content="([^"]+)"/i) ||
+      html.match(/<meta[^>]+content="([^"]+)"[^>]+property="og:description"/i))?.[1] || "";
+
+    const ogTitle = (html.match(/<meta[^>]+property="og:title"[^>]+content="([^"]+)"/i) ||
+      html.match(/<meta[^>]+content="([^"]+)"[^>]+property="og:title"/i))?.[1] || "";
+
+    const titleTag = (html.match(/<title[^>]*>([^<]+)<\/title>/i))?.[1] || "";
+
+    // Build enriched text from meta tags
+    const metaText = [
+      titleTag,
+      ogTitle,
+      metaDescription,
+      ogDescription,
+    ].filter(Boolean).join(". ");
+
+    if (metaText) {
+      textContent = metaText + " | " + textContent;
+    }
+
     console.log("[scrape-program] Extracted text length:", textContent.length);
+    console.log("[scrape-program] JS-required site:", isJsRequired);
+    console.log("[scrape-program] Meta text found:", metaText.substring(0, 200));
 
     // If no DeepSeek key, use basic extraction
     if (!DEEPSEEK_API_KEY) {
@@ -104,14 +141,19 @@ serve(async (req) => {
 });
 
 async function extractWithDeepSeek(text: string, sourceUrl: string): Promise<ScrapedProgram> {
-  const prompt = `You are a theater program data extractor. Given the text content from a theater program webpage, extract the following information in JSON format. If a field is not found, use null or reasonable defaults.
+  const prompt = `You are a theater program data extractor. Given text from a theater program webpage (which may be limited meta tags if the site uses JavaScript), extract information in JSON format. Use the URL itself for clues about the theater and program. If a field is not found, use null or reasonable defaults.
+
+IMPORTANT: Extract the theater name and location from the URL domain and any visible text. For example:
+- "goodmantheatre.org" → Goodman Theatre, Chicago, IL
+- "steppenwolf.org" → Steppenwolf Theatre Company, Chicago, IL
+- "arenastage.org" → Arena Stage, Washington, DC
 
 Return ONLY valid JSON, no other text.
 
 {
   "name": "Program name/title",
-  "theater": "Theater company or organization name",
-  "location": "City, State format (e.g., 'Chicago, IL')",
+  "theater": "Theater company or organization name (infer from URL if needed)",
+  "location": "City, State format (infer from theater if needed, e.g., 'Chicago, IL')",
   "type": "One of: Summer Stock, Regional Theater, Training Conservatory, Apprenticeship, Workshop, Fellowship",
   "description": "Full program description (2-4 sentences summarizing the opportunity)",
   "vocal_range_needed": ["Array of vocal ranges from: Soprano, Mezzo-Soprano, Alto, Tenor, Baritone, Bass, Countertenor"],
@@ -136,6 +178,8 @@ Key things to look for:
 - Age requirements often appear as "ages 18-30" or "18 to 30 years old"
 - Vocal ranges: soprano, mezzo, alto, tenor, baritone, bass, countertenor
 - Deadlines often near words like "apply by", "deadline", "submissions due"
+
+Source URL: ${sourceUrl}
 
 Webpage text content:
 ${text}`;
@@ -195,20 +239,56 @@ ${text}`;
   };
 }
 
+// Known theater database for URL matching
+const KNOWN_THEATERS: Record<string, { name: string; location: string }> = {
+  "goodmantheatre.org": { name: "Goodman Theatre", location: "Chicago, IL" },
+  "steppenwolf.org": { name: "Steppenwolf Theatre Company", location: "Chicago, IL" },
+  "arenastage.org": { name: "Arena Stage", location: "Washington, DC" },
+  "guthrietheater.org": { name: "Guthrie Theater", location: "Minneapolis, MN" },
+  "osfashland.org": { name: "Oregon Shakespeare Festival", location: "Ashland, OR" },
+  "actorstheatre.org": { name: "Actors Theatre of Louisville", location: "Louisville, KY" },
+  "papermill.org": { name: "Paper Mill Playhouse", location: "Millburn, NJ" },
+  "publictheater.org": { name: "The Public Theater", location: "New York, NY" },
+  "alleytheatre.org": { name: "Alley Theatre", location: "Houston, TX" },
+  "denvercenter.org": { name: "Denver Center for the Performing Arts", location: "Denver, CO" },
+  "santafeopera.org": { name: "Santa Fe Opera", location: "Santa Fe, NM" },
+  "trinityrep.com": { name: "Trinity Repertory Company", location: "Providence, RI" },
+  "atlantictheater.org": { name: "Atlantic Theater Company", location: "New York, NY" },
+  "berkshiretheatre.org": { name: "Berkshire Theatre Group", location: "Stockbridge, MA" },
+  "cincyplay.com": { name: "Cincinnati Playhouse in the Park", location: "Cincinnati, OH" },
+  "lajollaplayhouse.org": { name: "La Jolla Playhouse", location: "San Diego, CA" },
+  "act-sf.org": { name: "American Conservatory Theater", location: "San Francisco, CA" },
+  "seattlerep.org": { name: "Seattle Repertory Theatre", location: "Seattle, WA" },
+  "wtfestival.org": { name: "Williamstown Theatre Festival", location: "Williamstown, MA" },
+};
+
+function lookupTheaterFromUrl(url: string): { name: string; location: string } | null {
+  try {
+    const hostname = new URL(url).hostname.replace("www.", "");
+    for (const [domain, info] of Object.entries(KNOWN_THEATERS)) {
+      if (hostname.includes(domain.replace("www.", "")) || domain.includes(hostname)) {
+        return info;
+      }
+    }
+  } catch {}
+  return null;
+}
+
 function basicExtraction(text: string, sourceUrl: string): ScrapedProgram {
   const lower = text.toLowerCase();
+  const knownTheater = lookupTheaterFromUrl(sourceUrl);
 
   // Try to find program name from title-like patterns
-  const nameMatch = text.match(/(?:Program|Intensive|Workshop|Fellowship|Conservatory|Apprenticeship|Lab|Studio|Company)[:\s]+([^.!?\n]{10,80})/i);
+  const nameMatch = text.match(/(?:Program|Intensive|Workshop|Fellowship|Conservatory|Apprenticeship|Lab|Studio|Company|Class|Training)[:\s]+([^.!?\n]{10,80})/i);
   const name = nameMatch ? nameMatch[1].trim() : "Program from " + new URL(sourceUrl).hostname;
 
-  // Try to find theater name
+  // Use known theater if available, otherwise try to extract
   const theaterMatch = text.match(/(?:Theatre|Theater|Company|Playhouse|Festival|Opera)[:\s]+([^.!?\n]{5,60})/i);
-  const theater = theaterMatch ? theaterMatch[1].trim() : new URL(sourceUrl).hostname.replace("www.", "");
+  const theater = knownTheater?.name || (theaterMatch ? theaterMatch[1].trim() : new URL(sourceUrl).hostname.replace("www.", ""));
 
-  // Location detection
+  // Location detection - use known theater location first
   const locationMatch = text.match(/([A-Z][a-z]+(?:\s[A-Z][a-z]+)?),\s*(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC)/);
-  const location = locationMatch ? `${locationMatch[1]}, ${locationMatch[2]}` : "Unknown Location";
+  const location = knownTheater?.location || (locationMatch ? `${locationMatch[1]}, ${locationMatch[2]}` : "Unknown Location");
 
   // Scholarship detection
   const scholarshipKeywords = ["no tuition", "tuition-free", "fully funded", "full scholarship", "scholarship available", "stipend", "free program", "no cost"];
