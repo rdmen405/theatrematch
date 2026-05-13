@@ -146,7 +146,7 @@ export default function Landing() {
               Join TheatreMatch and let our AI matching engine connect you with the perfect theater program.
             </p>
             <Link to="/signup">
-              <Button size="lg" className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-[hsl(var(--primary-foreground))] gap-2 px-8">
+              <Button size="lg" className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(355,60%,30%)] text-[hsl(var(--primary-foreground))] gap-2 px-8">
                 Create Free Account
                 <ArrowRight className="w-5 h-5" />
               </Button>

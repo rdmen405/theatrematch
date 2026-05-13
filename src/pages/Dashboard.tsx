@@ -137,7 +137,7 @@ function MatchCard({ match, onNotify }: { match: MatchResult; onNotify?: () => v
           <Button
             variant="outline"
             size="sm"
-            className="w-full gap-2 border-[hsl(var(--theater-red))]/50 text-[hsl(var(--primary-foreground))] bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/80]"
+            className="w-full gap-2 border-[hsl(var(--theater-red))]/50 text-[hsl(var(--primary-foreground))] bg-[hsl(var(--theater-red))] hover:bg-[hsl(355,60%,28%)]"
             onClick={onNotify}
           >
             <Bell className="w-4 h-4" />
@@ -238,7 +238,7 @@ export default function Dashboard() {
           <CardContent>
             <Button
               onClick={() => navigate('/profile/create')}
-              className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-[hsl(var(--primary-foreground))] gap-2"
+              className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(355,60%,30%)] text-[hsl(var(--primary-foreground))] gap-2"
             >
               <Sparkles className="w-4 h-4" />
               Create Profile

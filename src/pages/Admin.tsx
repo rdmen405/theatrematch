@@ -432,7 +432,7 @@ export default function Admin() {
                     <div className="space-y-2"><Label>Age Min</Label><Input type="number" value={form.ageRange.min} onChange={(e) => setForm({ ...form, ageRange: { ...form.ageRange, min: parseInt(e.target.value) || 16 } })} min={14} max={70} /></div>
                     <div className="space-y-2"><Label>Age Max</Label><Input type="number" value={form.ageRange.max} onChange={(e) => setForm({ ...form, ageRange: { ...form.ageRange, max: parseInt(e.target.value) || 40 } })} min={14} max={70} /></div>
                   </div>
-                  <div className="space-y-2"><Label>Vocal Ranges Needed</Label><div className="flex flex-wrap gap-2">{VOCAL_RANGES.map((range) => (<Badge key={range} variant={form.vocalRangeNeeded.includes(range) ? 'default' : 'outline'} className={`cursor-pointer ${form.vocalRangeNeeded.includes(range) ? 'bg-[hsl(var(--theater-red))] text-white hover:bg-[hsl(var(--theater-red))/80]' : 'text-[hsl(var(--foreground))] border-[hsl(var(--border))] hover:border-[hsl(var(--theater-red))]'}`} onClick={() => toggleVocalRange(range)}>{range}</Badge>))}</div></div>
+                  <div className="space-y-2"><Label>Vocal Ranges Needed</Label><div className="flex flex-wrap gap-2">{VOCAL_RANGES.map((range) => (<Badge key={range} variant={form.vocalRangeNeeded.includes(range) ? 'default' : 'outline'} className={`cursor-pointer ${form.vocalRangeNeeded.includes(range) ? 'bg-[hsl(var(--theater-red))] text-white hover:bg-[hsl(355,60%,28%)]' : 'text-[hsl(var(--foreground))] border-[hsl(var(--border))] hover:border-[hsl(var(--theater-red))]'}`} onClick={() => toggleVocalRange(range)}>{range}</Badge>))}</div></div>
                 </div>
                 <div className="space-y-4">
                   <div className="space-y-2"><Label>Description *</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Full program description..." rows={5} /></div>
@@ -452,7 +452,7 @@ export default function Admin() {
                 </div>
               </div>
               <div className="flex gap-3 mt-6 pt-6 border-t border-[hsl(var(--border))]">
-                <Button onClick={handleSave} disabled={saving} className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-[hsl(var(--primary-foreground))] gap-2"><Save className="w-4 h-4" />{saving ? 'Saving...' : editingId ? 'Update Program' : 'Create Program'}</Button>
+                <Button onClick={handleSave} disabled={saving} className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(355,60%,30%)] text-[hsl(var(--primary-foreground))] gap-2"><Save className="w-4 h-4" />{saving ? 'Saving...' : editingId ? 'Update Program' : 'Create Program'}</Button>
                 {scrapedData && (
                   <Button onClick={handleSaveAsPending} disabled={saving} variant="outline" className="border-[hsl(var(--theater-gold))]/40 text-[hsl(var(--theater-gold))] gap-2"><Eye className="w-4 h-4" />Save as Pending Review</Button>
                 )}
