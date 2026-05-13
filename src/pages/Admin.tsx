@@ -339,7 +339,7 @@ export default function Admin() {
               AI Program Scraper
             </CardTitle>
             <CardDescription>
-              Paste a theater program URL to auto-extract details using AI. Review and approve before publishing.
+              Paste a theater program URL to auto-extract details using DeepSeek AI. Review and approve before publishing.
             </CardDescription>
           </CardHeader>
           <CardContent>

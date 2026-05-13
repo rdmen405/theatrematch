@@ -6,7 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") || "";
+const DEEPSEEK_API_KEY = Deno.env.get("DEEPSEEK_API_KEY") || "";
 
 interface ScrapedProgram {
   name: string;
@@ -75,9 +75,9 @@ serve(async (req) => {
 
     console.log("[scrape-program] Extracted text length:", textContent.length);
 
-    // If no OpenAI key, use basic extraction
-    if (!OPENAI_API_KEY) {
-      console.log("[scrape-program] No OpenAI key — using basic extraction");
+    // If no DeepSeek key, use basic extraction
+    if (!DEEPSEEK_API_KEY) {
+      console.log("[scrape-program] No DeepSeek API key — using basic extraction");
       const basicResult = basicExtraction(textContent, url);
       return new Response(
         JSON.stringify(basicResult),
@@ -85,9 +85,9 @@ serve(async (req) => {
       );
     }
 
-    // Use OpenAI to extract structured data
-    console.log("[scrape-program] Calling OpenAI for extraction");
-    const extracted = await extractWithOpenAI(textContent, url);
+    // Use DeepSeek to extract structured data
+    console.log("[scrape-program] Calling DeepSeek for extraction");
+    const extracted = await extractWithDeepSeek(textContent, url);
 
     return new Response(
       JSON.stringify(extracted),
@@ -103,7 +103,7 @@ serve(async (req) => {
   }
 });
 
-async function extractWithOpenAI(text: string, sourceUrl: string): Promise<ScrapedProgram> {
+async function extractWithDeepSeek(text: string, sourceUrl: string): Promise<ScrapedProgram> {
   const prompt = `You are a theater program data extractor. Given the text content from a theater program webpage, extract the following information in JSON format. If a field is not found, use null or reasonable defaults.
 
 Return ONLY valid JSON, no other text.
@@ -140,14 +140,14 @@ Key things to look for:
 Webpage text content:
 ${text}`;
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await fetch("https://api.deepseek.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${OPENAI_API_KEY}`,
+      "Authorization": `Bearer ${DEEPSEEK_API_KEY}`,
     },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
+      model: "deepseek-chat",
       messages: [
         { role: "system", content: "You are a precise data extraction assistant. Return only valid JSON." },
         { role: "user", content: prompt },
@@ -167,7 +167,7 @@ ${text}`;
     const jsonStr = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
     parsed = JSON.parse(jsonStr);
   } catch {
-    console.log("[scrape-program] Failed to parse OpenAI response, using basic extraction");
+    console.log("[scrape-program] Failed to parse DeepSeek response, using basic extraction");
     return basicExtraction(text, sourceUrl);
   }
 
