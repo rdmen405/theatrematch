@@ -31,7 +31,7 @@ export default function Landing() {
 
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/signup">
-              <Button size="lg" className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-[hsl(var(--primary-foreground))] gap-2 px-8 text-lg">
+              <Button size="lg" className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(355,60%,30%)] text-[hsl(var(--primary-foreground))] gap-2 px-8 text-lg">
                 Get Started
                 <ArrowRight className="w-5 h-5" />
               </Button>

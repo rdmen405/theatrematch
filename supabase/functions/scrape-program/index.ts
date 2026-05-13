@@ -201,8 +201,16 @@ ${text}`;
     }),
   });
 
+  if (!response.ok) {
+    const errText = await response.text();
+    console.error("[scrape-program] DeepSeek API error:", response.status, errText);
+    return basicExtraction(text, sourceUrl);
+  }
+
   const data = await response.json();
+  console.log("[scrape-program] DeepSeek response received, choices:", data.choices?.length || 0);
   const content = data.choices?.[0]?.message?.content || "{}";
+  console.log("[scrape-program] DeepSeek raw content (first 300 chars):", content.substring(0, 300));
 
   // Parse the JSON response
   let parsed: ScrapedProgram;

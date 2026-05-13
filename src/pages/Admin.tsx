@@ -322,7 +322,7 @@ export default function Admin() {
           </div>
           <Button
             onClick={startAdd}
-            className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-[hsl(var(--primary-foreground))] gap-2"
+            className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(355,60%,30%)] text-[hsl(var(--primary-foreground))] gap-2"
           >
             <Plus className="w-4 h-4" />
             Add Program
@@ -353,7 +353,7 @@ export default function Admin() {
               <Button
                 onClick={handleScrape}
                 disabled={scraping || !scrapeUrl}
-                className="bg-[hsl(var(--theater-gold))] hover:bg-[hsl(var(--theater-gold))/90] text-black gap-2"
+                className="bg-[hsl(var(--theater-gold))] hover:bg-[hsl(42,65%,42%)] text-[hsl(0,8%,6%)] gap-2 font-semibold"
               >
                 {scraping ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

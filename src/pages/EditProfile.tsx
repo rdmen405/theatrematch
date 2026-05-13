@@ -206,7 +206,7 @@ export default function EditProfile() {
 
               <Button
                 type="submit"
-                className="w-full bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-[hsl(var(--primary-foreground))] gap-2"
+                className="w-full bg-[hsl(var(--theater-red))] hover:bg-[hsl(355,60%,30%)] text-[hsl(var(--primary-foreground))] gap-2"
                 disabled={saving}
               >
                 <Save className="w-4 h-4" />
