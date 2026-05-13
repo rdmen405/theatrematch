@@ -1,17 +1,15 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { getProfileByUserId, getNotificationsByUserId } from '@/lib/storage';
+import { getProfileByUserId, getTheaterPrograms, getNotificationsByUserId } from '@/lib/storage';
 import { getAllMatches, getHighMatches } from '@/lib/matchingEngine';
 import { scanProgram, getFreePrograms } from '@/lib/scholarshipScanner';
 import { notificationService } from '@/lib/notificationService';
-import { theaterPrograms } from '@/data/theaterPrograms';
-import { MatchResult } from '@/types';
+import { MatchResult, TheaterProgram, ActorProfile, Notification } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Progress } from '@/components/ui/progress';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Music,
@@ -26,13 +24,12 @@ import {
   DollarSign,
   Calendar,
   Clock,
-  ArrowUpRight,
   Sparkles,
   Filter,
-  RefreshCw,
   CheckCircle2,
   XCircle,
   Send,
+  Loader2,
 } from 'lucide-react';
 
 function MatchCard({ match, onNotify }: { match: MatchResult; onNotify?: () => void }) {
@@ -67,16 +64,16 @@ function MatchCard({ match, onNotify }: { match: MatchResult; onNotify?: () => v
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-2">
-          <Badge variant="outline" className="gap-1">
+          <Badge variant="outline" className="gap-1 text-[hsl(var(--foreground))] border-[hsl(var(--border))]">
             <MapPin className="w-3 h-3" /> {program.location}
           </Badge>
-          <Badge variant="outline" className="gap-1">
+          <Badge variant="outline" className="gap-1 text-[hsl(var(--foreground))] border-[hsl(var(--border))]">
             <Mic className="w-3 h-3" /> {program.vocalRangeNeeded.join(', ')}
           </Badge>
-          <Badge variant="outline" className="gap-1">
+          <Badge variant="outline" className="gap-1 text-[hsl(var(--foreground))] border-[hsl(var(--border))]">
             <Calendar className="w-3 h-3" /> Due {new Date(program.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
           </Badge>
-          <Badge variant="outline" className="gap-1">
+          <Badge variant="outline" className="gap-1 text-[hsl(var(--foreground))] border-[hsl(var(--border))]">
             <Clock className="w-3 h-3" /> {program.duration}
           </Badge>
         </div>
@@ -101,19 +98,19 @@ function MatchCard({ match, onNotify }: { match: MatchResult; onNotify?: () => v
               </div>
             </div>
             <div className="text-center">
-              <div className="text-xs text-muted-foreground mb-1">Location</div>
+              <div className="text-xs text-[hsl(var(--muted-foreground))] mb-1">Location</div>
               <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                 <div className="h-full bg-blue-500 rounded-full" style={{ width: `${breakdown.locationScore}%` }} />
               </div>
             </div>
             <div className="text-center">
-              <div className="text-xs text-muted-foreground mb-1">Exp</div>
+              <div className="text-xs text-[hsl(var(--muted-foreground))] mb-1">Exp</div>
               <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                 <div className="h-full bg-purple-500 rounded-full" style={{ width: `${breakdown.experienceScore}%` }} />
               </div>
             </div>
             <div className="text-center">
-              <div className="text-xs text-muted-foreground mb-1">$</div>
+              <div className="text-xs text-[hsl(var(--muted-foreground))] mb-1">$</div>
               <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                 <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${breakdown.scholarshipBonus}%` }} />
               </div>
@@ -123,7 +120,7 @@ function MatchCard({ match, onNotify }: { match: MatchResult; onNotify?: () => v
 
         <div className="flex items-center gap-2 pt-1">
           {scanResult.isScholarship && (
-            <Badge className="bg-emerald-500/15 text-emerald-600 border-emerald-500/30 gap-1 dark:text-emerald-400">
+            <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30 gap-1">
               <GraduationCap className="w-3 h-3" />
               {scanResult.summary}
             </Badge>
@@ -158,23 +155,43 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState('all');
   const [notifySent, setNotifySent] = useState<Set<string>>(new Set());
   const [showFreeOnly, setShowFreeOnly] = useState(false);
+  const [profile, setProfile] = useState<ActorProfile | null>(null);
+  const [programs, setPrograms] = useState<TheaterProgram[]>([]);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const profile = user ? getProfileByUserId(user.id) : null;
-  const notifications = user ? getNotificationsByUserId(user.id) : [];
+  useEffect(() => {
+    if (!user) return;
+
+    async function loadData() {
+      setLoading(true);
+      const [profileData, programsData, notifsData] = await Promise.all([
+        getProfileByUserId(user!.id),
+        getTheaterPrograms(),
+        getNotificationsByUserId(user!.id),
+      ]);
+      setProfile(profileData);
+      setPrograms(programsData);
+      setNotifications(notifsData);
+      setLoading(false);
+    }
+
+    loadData();
+  }, [user]);
 
   const allMatches = useMemo(() => {
-    if (!profile) return [];
-    return getAllMatches(profile, theaterPrograms);
-  }, [profile]);
+    if (!profile || programs.length === 0) return [];
+    return getAllMatches(profile, programs);
+  }, [profile, programs]);
 
   const highMatches = useMemo(() => {
-    if (!profile) return [];
-    return getHighMatches(profile, theaterPrograms);
-  }, [profile]);
+    if (!profile || programs.length === 0) return [];
+    return getHighMatches(profile, programs);
+  }, [profile, programs]);
 
   const freePrograms = useMemo(() => {
-    return getFreePrograms(theaterPrograms);
-  }, []);
+    return getFreePrograms(programs);
+  }, [programs]);
 
   const displayedMatches = useMemo(() => {
     let matches = activeTab === 'high' ? highMatches : allMatches;
@@ -189,12 +206,25 @@ export default function Dashboard() {
     if (!user || !profile) return;
     await notificationService.notifyHighMatch(
       user.id,
-      user.email,
+      user.email || '',
       null,
       match
     );
     setNotifySent((prev) => new Set(prev).add(match.program.id));
+    const updated = await getNotificationsByUserId(user.id);
+    setNotifications(updated);
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[hsl(var(--theater-dark))] flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-10 h-10 text-[hsl(var(--theater-red))] animate-spin mx-auto mb-4" />
+          <p className="text-[hsl(var(--foreground))]">Loading your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!profile) {
     return (
@@ -229,7 +259,7 @@ export default function Dashboard() {
               <Music className="w-5 h-5 text-[hsl(var(--primary-foreground))]" />
             </div>
             <div>
-              <span className="font-bold text-[hsl(var(--theater-cream))] text-lg">
+              <span className="font-bold text-[hsl(var(--foreground))] text-lg">
                 Theatre<span className="text-[hsl(var(--theater-gold))]">Match</span>
               </span>
             </div>
@@ -370,10 +400,16 @@ export default function Dashboard() {
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
           <TabsList className="bg-[hsl(var(--theater-velvet))] border border-[hsl(var(--theater-velvet))]">
-            <TabsTrigger value="all">
+            <TabsTrigger
+              value="all"
+              className="text-[hsl(var(--foreground))] data-[state=active]:bg-[hsl(var(--theater-red))] data-[state=active]:text-white"
+            >
               All Matches ({allMatches.length})
             </TabsTrigger>
-            <TabsTrigger value="high">
+            <TabsTrigger
+              value="high"
+              className="text-[hsl(var(--foreground))] data-[state=active]:bg-[hsl(var(--theater-red))] data-[state=active]:text-white"
+            >
               High Matches ({highMatches.length})
             </TabsTrigger>
           </TabsList>
@@ -382,8 +418,8 @@ export default function Dashboard() {
             {displayedMatches.length === 0 ? (
               <Card className="theater-card text-center py-12">
                 <CardContent>
-                  <Filter className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
-                  <p className="text-muted-foreground">No programs match the current filter.</p>
+                  <Filter className="w-12 h-12 mx-auto text-[hsl(var(--muted-foreground))] mb-3" />
+                  <p className="text-[hsl(var(--muted-foreground))]">No programs match the current filter.</p>
                 </CardContent>
               </Card>
             ) : (
@@ -407,8 +443,8 @@ export default function Dashboard() {
             {displayedMatches.length === 0 ? (
               <Card className="theater-card text-center py-12">
                 <CardContent>
-                  <Trophy className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
-                  <p className="text-muted-foreground">No high matches with the current filter.</p>
+                  <Trophy className="w-12 h-12 mx-auto text-[hsl(var(--muted-foreground))] mb-3" />
+                  <p className="text-[hsl(var(--muted-foreground))]">No high matches with the current filter.</p>
                 </CardContent>
               </Card>
             ) : (
@@ -432,7 +468,7 @@ export default function Dashboard() {
         {/* Notifications History */}
         {notifications.length > 0 && (
           <div className="mt-12">
-            <h2 className="text-xl font-bold text-[hsl(var(--theater-cream))] flex items-center gap-2 mb-4">
+            <h2 className="text-xl font-bold text-[hsl(var(--foreground))] flex items-center gap-2 mb-4">
               <Bell className="w-5 h-5 text-[hsl(var(--theater-gold))]" />
               Notification History
             </h2>
@@ -451,10 +487,10 @@ export default function Dashboard() {
                           <Bell className="w-4 h-4 text-green-400" />
                         )}
                         <div>
-                          <p className="text-sm font-medium text-[hsl(var(--theater-cream))]">
+                          <p className="text-sm font-medium text-[hsl(var(--foreground))]">
                             {notif.programName}
                           </p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-xs text-[hsl(var(--muted-foreground))]">
                             {notif.theaterName} • {notif.matchScore}% match • {notif.type.toUpperCase()}
                           </p>
                         </div>
@@ -465,7 +501,7 @@ export default function Dashboard() {
                         ) : (
                           <XCircle className="w-4 h-4 text-red-400" />
                         )}
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-xs text-[hsl(var(--muted-foreground))]">
                           {new Date(notif.createdAt).toLocaleDateString()}
                         </span>
                       </div>

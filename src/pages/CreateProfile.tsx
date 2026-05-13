@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { ActorProfile, VocalRange, ExperienceLevel } from '@/types';
-import { saveProfile, generateId } from '@/lib/storage';
+import { saveProfile } from '@/lib/storage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,7 +24,7 @@ export default function CreateProfile() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [name, setName] = useState(user?.name || '');
+  const [name, setName] = useState(user?.user_metadata?.name || user?.email || '');
   const [age, setAge] = useState(25);
   const [vocalRange, setVocalRange] = useState<VocalRange>('Tenor');
   const [location, setLocation] = useState('');
@@ -39,7 +39,7 @@ export default function CreateProfile() {
     setSaving(true);
 
     const profile: ActorProfile = {
-      id: generateId(),
+      id: user.id,
       userId: user.id,
       name,
       age,
@@ -51,7 +51,7 @@ export default function CreateProfile() {
       updatedAt: new Date().toISOString(),
     };
 
-    saveProfile(profile);
+    await saveProfile(profile);
     setSaving(false);
     navigate('/dashboard');
   };
@@ -63,7 +63,7 @@ export default function CreateProfile() {
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[hsl(var(--theater-red))] mb-4 theater-glow">
             <Music className="w-7 h-7 text-[hsl(var(--primary-foreground))]" />
           </div>
-          <h1 className="text-3xl font-bold text-[hsl(var(--theater-cream))]">
+          <h1 className="text-3xl font-bold text-[hsl(var(--foreground))]">
             Create Your Actor Profile
           </h1>
           <p className="text-[hsl(var(--muted-foreground))] mt-2">
@@ -104,7 +104,7 @@ export default function CreateProfile() {
                   step={1}
                   className="w-full"
                 />
-                <div className="flex justify-between text-xs text-muted-foreground">
+                <div className="flex justify-between text-xs text-[hsl(var(--muted-foreground))]">
                   <span>16</span>
                   <span>65</span>
                 </div>
@@ -140,7 +140,7 @@ export default function CreateProfile() {
                   onChange={(e) => setLocation(e.target.value)}
                   required
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-[hsl(var(--muted-foreground))]">
                   Enter city and state for regional matching (e.g., "Austin, TX")
                 </p>
               </div>

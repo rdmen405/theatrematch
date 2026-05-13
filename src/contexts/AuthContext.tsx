@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User } from '@/types';
-import { getUsers, saveUsers, getCurrentUser, setCurrentUser, generateId } from '@/lib/storage';
+import { User } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
 
 interface AuthContextType {
   user: User | null;
@@ -8,7 +8,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   signup: (email: string, password: string, name: string) => Promise<{ success: boolean; error?: string }>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -18,58 +18,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const stored = getCurrentUser();
-    if (stored) {
-      setUser(stored);
-    }
-    setIsLoading(false);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user) {
+        setUser(session.user);
+      } else {
+        setUser(null);
+      }
+      setIsLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   const login = async (email: string, password: string) => {
-    const users = getUsers();
-    const found = users.find((u) => u.email === email);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
-    if (!found) {
-      return { success: false, error: 'No account found with this email.' };
+    if (error) {
+      return { success: false, error: error.message };
     }
 
-    const storedPassword = localStorage.getItem(`pwd_${found.id}`);
-    if (storedPassword !== password) {
-      return { success: false, error: 'Incorrect password.' };
-    }
-
-    setUser(found);
-    setCurrentUser(found);
     return { success: true };
   };
 
   const signup = async (email: string, password: string, name: string) => {
-    const users = getUsers();
-    const exists = users.find((u) => u.email === email);
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { name },
+      },
+    });
 
-    if (exists) {
-      return { success: false, error: 'An account with this email already exists.' };
+    if (error) {
+      return { success: false, error: error.message };
     }
 
-    const newUser: User = {
-      id: generateId(),
-      email,
-      name,
-      createdAt: new Date().toISOString(),
-    };
-
-    users.push(newUser);
-    saveUsers(users);
-    localStorage.setItem(`pwd_${newUser.id}`, password);
-
-    setUser(newUser);
-    setCurrentUser(newUser);
     return { success: true };
   };
 
-  const logout = () => {
+  const logout = async () => {
+    await supabase.auth.signOut();
     setUser(null);
-    setCurrentUser(null);
   };
 
   return (

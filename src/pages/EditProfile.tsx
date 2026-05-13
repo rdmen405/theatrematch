@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { Music, User, MapPin, Mic, Star, ArrowLeft, Save } from 'lucide-react';
+import { Music, User, MapPin, Mic, Star, ArrowLeft, Save, Loader2 } from 'lucide-react';
 
 const VOCAL_RANGES: VocalRange[] = [
   'Soprano', 'Mezzo-Soprano', 'Alto', 'Tenor', 'Baritone', 'Bass', 'Countertenor',
@@ -24,17 +24,23 @@ export default function EditProfile() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<ActorProfile | null>(null);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      const existing = getProfileByUserId(user.id);
+    if (!user) return;
+
+    async function load() {
+      const existing = await getProfileByUserId(user!.id);
       if (existing) {
         setProfile(existing);
       } else {
         navigate('/profile/create');
       }
+      setLoading(false);
     }
+
+    load();
   }, [user, navigate]);
 
   const handleSave = async (e: React.FormEvent) => {
@@ -47,15 +53,23 @@ export default function EditProfile() {
       updatedAt: new Date().toISOString(),
     };
 
-    saveProfile(updated);
+    await saveProfile(updated);
     setSaving(false);
     navigate('/dashboard');
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[hsl(var(--theater-dark))] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-[hsl(var(--theater-red))] animate-spin" />
+      </div>
+    );
+  }
+
   if (!profile) {
     return (
       <div className="min-h-screen bg-[hsl(var(--theater-dark))] flex items-center justify-center">
-        <p className="text-[hsl(var(--theater-cream))]">Loading...</p>
+        <p className="text-[hsl(var(--foreground))]">Profile not found.</p>
       </div>
     );
   }
@@ -76,7 +90,7 @@ export default function EditProfile() {
           <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[hsl(var(--theater-red))] mb-4 theater-glow">
             <Music className="w-7 h-7 text-[hsl(var(--primary-foreground))]" />
           </div>
-          <h1 className="text-3xl font-bold text-[hsl(var(--theater-cream))]">
+          <h1 className="text-3xl font-bold text-[hsl(var(--foreground))]">
             Edit Your Profile
           </h1>
           <p className="text-[hsl(var(--muted-foreground))] mt-2">
@@ -117,7 +131,7 @@ export default function EditProfile() {
                   step={1}
                   className="w-full"
                 />
-                <div className="flex justify-between text-xs text-muted-foreground">
+                <div className="flex justify-between text-xs text-[hsl(var(--muted-foreground))]">
                   <span>16</span>
                   <span>65</span>
                 </div>

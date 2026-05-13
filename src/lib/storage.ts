@@ -1,70 +1,132 @@
-import { User, ActorProfile, Notification } from '@/types';
+import { supabase } from '@/integrations/supabase/client';
+import { ActorProfile, Notification, TheaterProgram } from '@/types';
 
-const USERS_KEY = 'theater_app_users';
-const CURRENT_USER_KEY = 'theater_app_current_user';
-const PROFILES_KEY = 'theater_app_profiles';
-const NOTIFICATIONS_KEY = 'theater_app_notifications';
+// ─── Profiles ───────────────────────────────────────────────
 
-export function getUsers(): User[] {
-  const data = localStorage.getItem(USERS_KEY);
-  return data ? JSON.parse(data) : [];
+export async function getProfileByUserId(userId: string): Promise<ActorProfile | null> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .single();
+
+  if (error || !data) return null;
+
+  return {
+    id: data.id,
+    userId: data.id,
+    name: data.name,
+    age: data.age,
+    vocalRange: data.vocal_range,
+    location: data.location,
+    experienceLevel: data.experience_level,
+    bio: data.bio || '',
+    createdAt: data.created_at,
+    updatedAt: data.updated_at,
+  };
 }
 
-export function saveUsers(users: User[]): void {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
+export async function saveProfile(profile: ActorProfile): Promise<void> {
+  const { error } = await supabase
+    .from('profiles')
+    .upsert({
+      id: profile.userId,
+      name: profile.name,
+      age: profile.age,
+      vocal_range: profile.vocalRange,
+      location: profile.location,
+      experience_level: profile.experienceLevel,
+      bio: profile.bio,
+      updated_at: new Date().toISOString(),
+    });
 
-export function getCurrentUser(): User | null {
-  const data = localStorage.getItem(CURRENT_USER_KEY);
-  return data ? JSON.parse(data) : null;
-}
-
-export function setCurrentUser(user: User | null): void {
-  if (user) {
-    localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
-  } else {
-    localStorage.removeItem(CURRENT_USER_KEY);
+  if (error) {
+    console.error('[storage] Error saving profile:', error);
+    throw error;
   }
 }
 
-export function getProfiles(): ActorProfile[] {
-  const data = localStorage.getItem(PROFILES_KEY);
-  return data ? JSON.parse(data) : [];
+// ─── Theater Programs ───────────────────────────────────────
+
+export async function getTheaterPrograms(): Promise<TheaterProgram[]> {
+  const { data, error } = await supabase
+    .from('theater_programs')
+    .select('*')
+    .order('name');
+
+  if (error || !data) return [];
+
+  return data.map((p: any) => ({
+    id: p.id,
+    name: p.name,
+    theater: p.theater,
+    location: p.location,
+    type: p.type,
+    description: p.description,
+    vocalRangeNeeded: p.vocal_range_needed,
+    ageRange: { min: p.age_min, max: p.age_max },
+    experienceLevel: p.experience_level,
+    isScholarship: p.is_scholarship,
+    scholarshipDetails: p.scholarship_details,
+    deadline: p.deadline,
+    startDate: p.start_date,
+    duration: p.duration,
+    stipend: p.stipend,
+    tuition: p.tuition,
+    url: p.url,
+    imageUrl: p.image_url,
+  }));
 }
 
-export function saveProfile(profile: ActorProfile): void {
-  const profiles = getProfiles();
-  const index = profiles.findIndex((p) => p.userId === profile.userId);
-  if (index >= 0) {
-    profiles[index] = profile;
-  } else {
-    profiles.push(profile);
+// ─── Notifications ──────────────────────────────────────────
+
+export async function getNotificationsByUserId(userId: string): Promise<Notification[]> {
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (error || !data) return [];
+
+  return data.map((n: any) => ({
+    id: n.id,
+    userId: n.user_id,
+    programId: n.program_id,
+    programName: n.program_name,
+    theaterName: n.theater_name,
+    matchScore: n.match_score,
+    type: n.type,
+    status: n.status,
+    createdAt: n.created_at,
+    sentAt: n.sent_at,
+  }));
+}
+
+export async function saveNotification(notification: Notification): Promise<void> {
+  const { error } = await supabase
+    .from('notifications')
+    .insert({
+      id: notification.id,
+      user_id: notification.userId,
+      program_id: notification.programId,
+      program_name: notification.programName,
+      theater_name: notification.theaterName,
+      match_score: notification.matchScore,
+      type: notification.type,
+      status: notification.status,
+      created_at: notification.createdAt,
+      sent_at: notification.sentAt,
+    });
+
+  if (error) {
+    console.error('[storage] Error saving notification:', error);
+    throw error;
   }
-  localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
 }
 
-export function getProfileByUserId(userId: string): ActorProfile | null {
-  const profiles = getProfiles();
-  return profiles.find((p) => p.userId === userId) || null;
-}
-
-export function getNotifications(): Notification[] {
-  const data = localStorage.getItem(NOTIFICATIONS_KEY);
-  return data ? JSON.parse(data) : [];
-}
-
-export function saveNotification(notification: Notification): void {
-  const notifications = getNotifications();
-  notifications.push(notification);
-  localStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(notifications));
-}
-
-export function getNotificationsByUserId(userId: string): Notification[] {
-  return getNotifications()
-    .filter((n) => n.userId === userId)
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-}
+// ─── Helpers ────────────────────────────────────────────────
 
 export function generateId(): string {
-  return 'id-' + Math.random().toString(36).substring(2, 11) + Date.now().toString(36);
+  return crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).substring(2, 11) + Date.now().toString(36);
 }
