@@ -52,6 +52,7 @@ export async function getTheaterPrograms(): Promise<TheaterProgram[]> {
   const { data, error } = await supabase
     .from('theater_programs')
     .select('*')
+    .eq('status', 'active')
     .order('name');
 
   if (error || !data) return [];
@@ -76,6 +77,46 @@ export async function getTheaterPrograms(): Promise<TheaterProgram[]> {
     url: p.url,
     imageUrl: p.image_url,
   }));
+}
+
+export async function getPendingPrograms(): Promise<TheaterProgram[]> {
+  const { data, error } = await supabase
+    .from('theater_programs')
+    .select('*')
+    .eq('status', 'pending_review')
+    .order('created_at', { ascending: false });
+
+  if (error || !data) return [];
+
+  return data.map((p: any) => ({
+    id: p.id,
+    name: p.name,
+    theater: p.theater,
+    location: p.location,
+    type: p.type,
+    description: p.description,
+    vocalRangeNeeded: p.vocal_range_needed,
+    ageRange: { min: p.age_min, max: p.age_max },
+    experienceLevel: p.experience_level,
+    isScholarship: p.is_scholarship,
+    scholarshipDetails: p.scholarship_details,
+    deadline: p.deadline,
+    startDate: p.start_date,
+    duration: p.duration,
+    stipend: p.stipend,
+    tuition: p.tuition,
+    url: p.url,
+    imageUrl: p.image_url,
+  }));
+}
+
+export async function approveProgram(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('theater_programs')
+    .update({ status: 'active' })
+    .eq('id', id);
+
+  if (error) throw error;
 }
 
 // ─── Notifications ──────────────────────────────────────────
