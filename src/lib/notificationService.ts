@@ -1,5 +1,5 @@
 import { Notification, MatchResult } from '@/types';
-import { saveNotification, generateId } from './storage';
+import { saveNotification } from './storage';
 
 interface EmailPayload {
   to: string;
@@ -110,10 +110,9 @@ class NotificationService {
     match: MatchResult
   ): Promise<Notification[]> {
     const notifications: Notification[] = [];
-    const baseId = generateId();
 
     const emailNotif: Notification = {
-      id: baseId + '-email',
+      id: '',
       userId,
       programId: match.program.id,
       programName: match.program.name,
@@ -156,12 +155,12 @@ class NotificationService {
 
     emailNotif.status = emailSent ? 'sent' : 'failed';
     emailNotif.sentAt = emailSent ? new Date().toISOString() : null;
-    saveNotification(emailNotif);
+    await saveNotification(emailNotif);
     notifications.push(emailNotif);
 
     if (userPhone) {
       const smsNotif: Notification = {
-        id: baseId + '-sms',
+        id: '',
         userId,
         programId: match.program.id,
         programName: match.program.name,
@@ -180,7 +179,7 @@ class NotificationService {
 
       smsNotif.status = smsSent ? 'sent' : 'failed';
       smsNotif.sentAt = smsSent ? new Date().toISOString() : null;
-      saveNotification(smsNotif);
+      await saveNotification(smsNotif);
       notifications.push(smsNotif);
     }
 
