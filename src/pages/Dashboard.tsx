@@ -269,6 +269,14 @@ export default function Dashboard() {
             <Button
               variant="ghost"
               size="sm"
+              onClick={() => navigate('/admin')}
+              className="gap-2 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--theater-gold))]"
+            >
+              Admin
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => navigate('/profile/edit')}
               className="gap-2 text-[hsl(var(--foreground))] hover:text-[hsl(var(--theater-gold))]"
             >

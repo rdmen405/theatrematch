@@ -124,6 +124,95 @@ export async function saveNotification(notification: Notification): Promise<void
   }
 }
 
+// ─── Admin: Program CRUD ────────────────────────────────────
+
+export async function createProgram(program: Omit<TheaterProgram, 'id'>): Promise<TheaterProgram> {
+  const { data, error } = await supabase
+    .from('theater_programs')
+    .insert({
+      name: program.name,
+      theater: program.theater,
+      location: program.location,
+      type: program.type,
+      description: program.description,
+      vocal_range_needed: program.vocalRangeNeeded,
+      age_min: program.ageRange.min,
+      age_max: program.ageRange.max,
+      experience_level: program.experienceLevel,
+      is_scholarship: program.isScholarship,
+      scholarship_details: program.scholarshipDetails,
+      deadline: program.deadline,
+      start_date: program.startDate,
+      duration: program.duration,
+      stipend: program.stipend,
+      tuition: program.tuition,
+      url: program.url,
+      image_url: program.imageUrl,
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  return {
+    id: data.id,
+    name: data.name,
+    theater: data.theater,
+    location: data.location,
+    type: data.type,
+    description: data.description,
+    vocalRangeNeeded: data.vocal_range_needed,
+    ageRange: { min: data.age_min, max: data.age_max },
+    experienceLevel: data.experience_level,
+    isScholarship: data.is_scholarship,
+    scholarshipDetails: data.scholarship_details,
+    deadline: data.deadline,
+    startDate: data.start_date,
+    duration: data.duration,
+    stipend: data.stipend,
+    tuition: data.tuition,
+    url: data.url,
+    imageUrl: data.image_url,
+  };
+}
+
+export async function updateProgram(id: string, program: Omit<TheaterProgram, 'id'>): Promise<void> {
+  const { error } = await supabase
+    .from('theater_programs')
+    .update({
+      name: program.name,
+      theater: program.theater,
+      location: program.location,
+      type: program.type,
+      description: program.description,
+      vocal_range_needed: program.vocalRangeNeeded,
+      age_min: program.ageRange.min,
+      age_max: program.ageRange.max,
+      experience_level: program.experienceLevel,
+      is_scholarship: program.isScholarship,
+      scholarship_details: program.scholarshipDetails,
+      deadline: program.deadline,
+      start_date: program.startDate,
+      duration: program.duration,
+      stipend: program.stipend,
+      tuition: program.tuition,
+      url: program.url,
+      image_url: program.imageUrl,
+    })
+    .eq('id', id);
+
+  if (error) throw error;
+}
+
+export async function deleteProgram(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('theater_programs')
+    .delete()
+    .eq('id', id);
+
+  if (error) throw error;
+}
+
 // ─── Helpers ────────────────────────────────────────────────
 
 export function generateUUID(): string {

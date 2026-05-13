@@ -1,0 +1,560 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { getTheaterPrograms, createProgram, updateProgram, deleteProgram } from '@/lib/storage';
+import { TheaterProgram, VocalRange, ExperienceLevel, ProgramType } from '@/types';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Switch } from '@/components/ui/switch';
+import {
+  Music,
+  ArrowLeft,
+  Plus,
+  Pencil,
+  Trash2,
+  Save,
+  X,
+  Loader2,
+  MapPin,
+  Calendar,
+  Clock,
+  GraduationCap,
+  DollarSign,
+} from 'lucide-react';
+
+const VOCAL_RANGES: VocalRange[] = [
+  'Soprano', 'Mezzo-Soprano', 'Alto', 'Tenor', 'Baritone', 'Bass', 'Countertenor',
+];
+
+const EXPERIENCE_LEVELS: ExperienceLevel[] = [
+  'Beginner', 'Intermediate', 'Advanced', 'Professional',
+];
+
+const PROGRAM_TYPES: ProgramType[] = [
+  'Summer Stock', 'Regional Theater', 'Training Conservatory', 'Apprenticeship', 'Workshop', 'Fellowship',
+];
+
+const EMPTY_PROGRAM: Omit<TheaterProgram, 'id'> = {
+  name: '',
+  theater: '',
+  location: '',
+  type: 'Summer Stock',
+  description: '',
+  vocalRangeNeeded: [],
+  ageRange: { min: 18, max: 30 },
+  experienceLevel: 'Intermediate',
+  isScholarship: false,
+  scholarshipDetails: '',
+  deadline: '',
+  startDate: '',
+  duration: '',
+  stipend: '',
+  tuition: '',
+  url: '',
+  imageUrl: '',
+};
+
+export default function Admin() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [programs, setPrograms] = useState<TheaterProgram[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [isAdding, setIsAdding] = useState(false);
+  const [form, setForm] = useState<Omit<TheaterProgram, 'id'>>(EMPTY_PROGRAM);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    loadPrograms();
+  }, []);
+
+  async function loadPrograms() {
+    setLoading(true);
+    const data = await getTheaterPrograms();
+    setPrograms(data);
+    setLoading(false);
+  }
+
+  function startAdd() {
+    setForm(EMPTY_PROGRAM);
+    setEditingId(null);
+    setIsAdding(true);
+    setError('');
+  }
+
+  function startEdit(program: TheaterProgram) {
+    setForm({
+      name: program.name,
+      theater: program.theater,
+      location: program.location,
+      type: program.type,
+      description: program.description,
+      vocalRangeNeeded: program.vocalRangeNeeded,
+      ageRange: program.ageRange,
+      experienceLevel: program.experienceLevel,
+      isScholarship: program.isScholarship,
+      scholarshipDetails: program.scholarshipDetails || '',
+      deadline: program.deadline,
+      startDate: program.startDate,
+      duration: program.duration,
+      stipend: program.stipend || '',
+      tuition: program.tuition || '',
+      url: program.url,
+      imageUrl: program.imageUrl,
+    });
+    setEditingId(program.id);
+    setIsAdding(false);
+    setError('');
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setIsAdding(false);
+    setForm(EMPTY_PROGRAM);
+    setError('');
+  }
+
+  function toggleVocalRange(range: VocalRange) {
+    setForm((prev) => ({
+      ...prev,
+      vocalRangeNeeded: prev.vocalRangeNeeded.includes(range)
+        ? prev.vocalRangeNeeded.filter((r) => r !== range)
+        : [...prev.vocalRangeNeeded, range],
+    }));
+  }
+
+  async function handleSave() {
+    setError('');
+
+    if (!form.name || !form.theater || !form.location || !form.description || !form.deadline || !form.startDate || !form.duration) {
+      setError('Please fill in all required fields.');
+      return;
+    }
+
+    if (form.vocalRangeNeeded.length === 0) {
+      setError('Please select at least one vocal range.');
+      return;
+    }
+
+    setSaving(true);
+
+    try {
+      if (editingId) {
+        await updateProgram(editingId, form);
+      } else {
+        await createProgram(form);
+      }
+      await loadPrograms();
+      cancelEdit();
+    } catch (err: any) {
+      setError(err.message || 'Failed to save program.');
+    }
+
+    setSaving(false);
+  }
+
+  async function handleDelete(id: string) {
+    if (!confirm('Are you sure you want to delete this program? This cannot be undone.')) return;
+
+    try {
+      await deleteProgram(id);
+      await loadPrograms();
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete program.');
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[hsl(var(--theater-dark))] flex items-center justify-center">
+        <Loader2 className="w-10 h-10 text-[hsl(var(--theater-red))] animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[hsl(var(--theater-dark))]">
+      {/* Header */}
+      <header className="sticky top-0 z-50 border-b border-[hsl(var(--theater-velvet))] bg-[hsl(var(--theater-dark))]/95 backdrop-blur">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate('/dashboard')}
+              className="gap-2 text-[hsl(var(--foreground))] hover:text-[hsl(var(--theater-gold))]"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Dashboard
+            </Button>
+            <div className="flex items-center gap-2">
+              <Music className="w-5 h-5 text-[hsl(var(--theater-red))]" />
+              <span className="font-bold text-[hsl(var(--foreground))]">
+                Theatre<span className="text-[hsl(var(--theater-gold))]">Match</span>
+                <span className="text-[hsl(var(--muted-foreground))] text-sm ml-2">Admin</span>
+              </span>
+            </div>
+          </div>
+          <Button
+            onClick={startAdd}
+            className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-[hsl(var(--primary-foreground))] gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Add Program
+          </Button>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 py-8">
+        {/* Edit/Add Form */}
+        {(isAdding || editingId) && (
+          <Card className="theater-card border-[hsl(var(--theater-gold))]/40 mb-8">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  {editingId ? (
+                    <>
+                      <Pencil className="w-5 h-5 text-[hsl(var(--theater-gold))]" />
+                      Edit Program
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-5 h-5 text-[hsl(var(--theater-gold))]" />
+                      Add New Program
+                    </>
+                  )}
+                </CardTitle>
+                <Button variant="ghost" size="sm" onClick={cancelEdit} className="text-[hsl(var(--muted-foreground))]">
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+              <CardDescription>
+                {editingId ? 'Update the program details below.' : 'Fill in the details for the new theater program.'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {error && (
+                <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm mb-4">
+                  {error}
+                </div>
+              )}
+
+              <div className="grid md:grid-cols-2 gap-6">
+                {/* Left column */}
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Program Name *</Label>
+                    <Input
+                      value={form.name}
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
+                      placeholder="e.g., Summer Mainstage Intensive"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Theater/Company *</Label>
+                    <Input
+                      value={form.theater}
+                      onChange={(e) => setForm({ ...form, theater: e.target.value })}
+                      placeholder="e.g., Williamstown Theatre Festival"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Location *</Label>
+                    <Input
+                      value={form.location}
+                      onChange={(e) => setForm({ ...form, location: e.target.value })}
+                      placeholder="e.g., Williamstown, MA"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Program Type</Label>
+                      <Select
+                        value={form.type}
+                        onValueChange={(v) => setForm({ ...form, type: v as ProgramType })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {PROGRAM_TYPES.map((t) => (
+                            <SelectItem key={t} value={t}>{t}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Experience Level</Label>
+                      <Select
+                        value={form.experienceLevel}
+                        onValueChange={(v) => setForm({ ...form, experienceLevel: v as ExperienceLevel })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {EXPERIENCE_LEVELS.map((l) => (
+                            <SelectItem key={l} value={l}>{l}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Age Min</Label>
+                      <Input
+                        type="number"
+                        value={form.ageRange.min}
+                        onChange={(e) => setForm({ ...form, ageRange: { ...form.ageRange, min: parseInt(e.target.value) || 16 } })}
+                        min={14}
+                        max={70}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Age Max</Label>
+                      <Input
+                        type="number"
+                        value={form.ageRange.max}
+                        onChange={(e) => setForm({ ...form, ageRange: { ...form.ageRange, max: parseInt(e.target.value) || 40 } })}
+                        min={14}
+                        max={70}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Vocal Ranges Needed</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {VOCAL_RANGES.map((range) => (
+                        <Badge
+                          key={range}
+                          variant={form.vocalRangeNeeded.includes(range) ? 'default' : 'outline'}
+                          className={`cursor-pointer ${
+                            form.vocalRangeNeeded.includes(range)
+                              ? 'bg-[hsl(var(--theater-red))] text-white hover:bg-[hsl(var(--theater-red))/80]'
+                              : 'text-[hsl(var(--foreground))] border-[hsl(var(--border))] hover:border-[hsl(var(--theater-red))]'
+                          }`}
+                          onClick={() => toggleVocalRange(range)}
+                        >
+                          {range}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right column */}
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label>Description *</Label>
+                    <Textarea
+                      value={form.description}
+                      onChange={(e) => setForm({ ...form, description: e.target.value })}
+                      placeholder="Full program description..."
+                      rows={5}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                      <Label>Deadline *</Label>
+                      <Input
+                        type="date"
+                        value={form.deadline}
+                        onChange={(e) => setForm({ ...form, deadline: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Start Date *</Label>
+                      <Input
+                        type="date"
+                        value={form.startDate}
+                        onChange={(e) => setForm({ ...form, startDate: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Duration *</Label>
+                      <Input
+                        value={form.duration}
+                        onChange={(e) => setForm({ ...form, duration: e.target.value })}
+                        placeholder="e.g., 10 weeks"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Stipend</Label>
+                      <Input
+                        value={form.stipend}
+                        onChange={(e) => setForm({ ...form, stipend: e.target.value })}
+                        placeholder="e.g., $350/week"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Tuition</Label>
+                      <Input
+                        value={form.tuition}
+                        onChange={(e) => setForm({ ...form, tuition: e.target.value })}
+                        placeholder="e.g., $5,000 or leave blank if free"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between p-3 rounded-lg border border-[hsl(var(--border))]">
+                    <div>
+                      <Label className="text-sm font-medium">Scholarship Available</Label>
+                      <p className="text-xs text-[hsl(var(--muted-foreground))]">Toggle if this program offers scholarships</p>
+                    </div>
+                    <Switch
+                      checked={form.isScholarship}
+                      onCheckedChange={(v) => setForm({ ...form, isScholarship: v })}
+                    />
+                  </div>
+
+                  {form.isScholarship && (
+                    <div className="space-y-2">
+                      <Label>Scholarship Details</Label>
+                      <Input
+                        value={form.scholarshipDetails}
+                        onChange={(e) => setForm({ ...form, scholarshipDetails: e.target.value })}
+                        placeholder="e.g., Full scholarship — no tuition. Weekly stipend of $350."
+                      />
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <Label>Website URL</Label>
+                    <Input
+                      value={form.url}
+                      onChange={(e) => setForm({ ...form, url: e.target.value })}
+                      placeholder="https://..."
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Image URL</Label>
+                    <Input
+                      value={form.imageUrl}
+                      onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                      placeholder="https://images.unsplash.com/..."
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-3 mt-6 pt-6 border-t border-[hsl(var(--border))]">
+                <Button
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(var(--theater-red))/90] text-[hsl(var(--primary-foreground))] gap-2"
+                >
+                  <Save className="w-4 h-4" />
+                  {saving ? 'Saving...' : editingId ? 'Update Program' : 'Create Program'}
+                </Button>
+                <Button variant="outline" onClick={cancelEdit} className="border-[hsl(var(--border))] text-[hsl(var(--foreground))]">
+                  Cancel
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Program List */}
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h2 className="text-2xl font-bold text-[hsl(var(--foreground))]">
+              All Programs ({programs.length})
+            </h2>
+            <p className="text-[hsl(var(--muted-foreground))] text-sm mt-1">
+              Manage theater programs in the database
+            </p>
+          </div>
+        </div>
+
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {programs.map((program) => (
+            <Card key={program.id} className="theater-card border-[hsl(var(--theater-velvet))]">
+              <CardHeader className="pb-2">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1 min-w-0">
+                    <CardTitle className="text-base truncate">{program.name}</CardTitle>
+                    <CardDescription className="truncate">{program.theater}</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex flex-wrap gap-1">
+                  <Badge variant="outline" className="text-xs text-[hsl(var(--foreground))] border-[hsl(var(--border))] gap-1">
+                    <MapPin className="w-3 h-3" /> {program.location}
+                  </Badge>
+                  <Badge variant="outline" className="text-xs text-[hsl(var(--foreground))] border-[hsl(var(--border))]">
+                    {program.type}
+                  </Badge>
+                  <Badge variant="outline" className="text-xs text-[hsl(var(--foreground))] border-[hsl(var(--border))] gap-1">
+                    <Calendar className="w-3 h-3" /> {new Date(program.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                  </Badge>
+                </div>
+
+                <div className="flex flex-wrap gap-1">
+                  {program.isScholarship && (
+                    <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30 gap-1 text-xs">
+                      <GraduationCap className="w-3 h-3" /> Scholarship
+                    </Badge>
+                  )}
+                  {program.stipend && (
+                    <Badge className="bg-[hsl(var(--theater-gold))/15] text-[hsl(var(--theater-gold))] border-[hsl(var(--theater-gold))/30] gap-1 text-xs">
+                      <DollarSign className="w-3 h-3" /> {program.stipend}
+                    </Badge>
+                  )}
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => startEdit(program)}
+                    className="gap-1 border-[hsl(var(--border))] text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] flex-1"
+                  >
+                    <Pencil className="w-3 h-3" />
+                    Edit
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDelete(program.id)}
+                    className="gap-1 border-red-500/30 text-red-400 hover:bg-red-500/10"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {programs.length === 0 && (
+          <Card className="theater-card text-center py-12">
+            <CardContent>
+              <Music className="w-12 h-12 mx-auto text-[hsl(var(--muted-foreground))] mb-3" />
+              <p className="text-[hsl(var(--muted-foreground))]">No programs yet. Click "Add Program" to create one.</p>
+            </CardContent>
+          </Card>
+        )}
+      </main>
+    </div>
+  );
+}
