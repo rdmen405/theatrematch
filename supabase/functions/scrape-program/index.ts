@@ -224,7 +224,7 @@ ${text}`;
   }
 
   // Ensure defaults
-  return {
+  const result = {
     name: parsed.name || "Untitled Program",
     theater: parsed.theater || "Unknown Theater",
     location: parsed.location || "Unknown Location",
@@ -245,6 +245,25 @@ ${text}`;
     image_url: parsed.image_url || "",
     confidence: parsed.confidence || 50,
   };
+  // Boost confidence based on how many fields DeepSeek filled in
+  let filledFields = 0;
+  if (result.name && result.name !== "Untitled Program") filledFields++;
+  if (result.theater && result.theater !== "Unknown Theater") filledFields++;
+  if (result.location && result.location !== "Unknown Location") filledFields++;
+  if (result.description && result.description.length > 20) filledFields++;
+  if (result.vocal_range_needed.length > 0) filledFields++;
+  if (result.duration && result.duration !== "Unknown") filledFields++;
+  if (result.stipend) filledFields++;
+  if (result.tuition) filledFields++;
+  if (result.deadline && result.deadline !== new Date().toISOString().split("T")[0]) filledFields++;
+  if (result.start_date && result.start_date !== new Date().toISOString().split("T")[0]) filledFields++;
+
+  // Scale: 5+ filled fields = high confidence, 3-4 = medium, <3 = low
+  const boostedConfidence = Math.min(95, Math.max(parsed.confidence || 30, filledFields * 15 + 15));
+  result.confidence = boostedConfidence;
+
+  console.log("[scrape-program] Final result confidence:", result.confidence, "(filled fields:", filledFields, ")");
+  return result;
 }
 
 // Known theater database for URL matching
