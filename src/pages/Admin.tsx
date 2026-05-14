@@ -37,6 +37,8 @@ import {
   Download,
   FileText,
   FileSpreadsheet,
+  Search,
+  ListFilter,
 } from 'lucide-react';
 
 const VOCAL_RANGES: VocalRange[] = [
@@ -249,6 +251,13 @@ export default function Admin() {
   const [importResult, setImportResult] = useState<{ success: number; errors: string[] } | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
+  // Directory scraper state
+  const [directoryUrl, setDirectoryUrl] = useState('');
+  const [directoryScanning, setDirectoryScanning] = useState(false);
+  const [directoryResults, setDirectoryResults] = useState<any[] | null>(null);
+  const [directoryError, setDirectoryError] = useState('');
+  const [directoryImporting, setDirectoryImporting] = useState(false);
+
   useEffect(() => {
     loadPrograms();
   }, []);
@@ -324,6 +333,70 @@ export default function Admin() {
     }
 
     setImporting(false);
+  }
+
+  async function handleDirectoryScan() {
+    if (!directoryUrl) return;
+    setDirectoryScanning(true);
+    setDirectoryError('');
+    setDirectoryResults(null);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('scrape-directory', {
+        body: { url: directoryUrl },
+      });
+
+      if (error) throw error;
+
+      if (!data.programs || data.programs.length === 0) {
+        setDirectoryError('No programs found on this page. Try a different directory URL.');
+      } else {
+        setDirectoryResults(data.programs);
+      }
+    } catch (err: any) {
+      setDirectoryError(err.message || 'Failed to scan directory.');
+    }
+
+    setDirectoryScanning(false);
+  }
+
+  async function handleImportDirectoryResults() {
+    if (!directoryResults || directoryResults.length === 0) return;
+
+    setDirectoryImporting(true);
+    try {
+      const programs: Omit<TheaterProgram, 'id'>[] = directoryResults.map((p: any) => ({
+        name: p.name || 'Untitled Program',
+        theater: p.theater || 'Unknown Theater',
+        location: p.location || 'Unknown Location',
+        type: p.type || 'Workshop',
+        description: p.description || '',
+        vocalRangeNeeded: p.vocal_range_needed || [],
+        ageRange: { min: p.age_min || 18, max: p.age_max || 35 },
+        experienceLevel: p.experience_level || 'Intermediate',
+        isScholarship: p.is_scholarship || false,
+        scholarshipDetails: p.scholarship_details || '',
+        deadline: p.deadline || new Date().toISOString().split('T')[0],
+        startDate: p.start_date || new Date().toISOString().split('T')[0],
+        duration: p.duration || 'Unknown',
+        stipend: p.stipend || '',
+        tuition: p.tuition || '',
+        url: p.url || '',
+        imageUrl: p.image_url || '',
+      }));
+
+      const result = await bulkCreatePrograms(programs);
+      setImportResult(result);
+      await loadPrograms();
+      if (result.success > 0) {
+        setActiveTab('pending');
+        setDirectoryResults(null);
+        setDirectoryUrl('');
+      }
+    } catch (err: any) {
+      setDirectoryError(err.message || 'Failed to import programs.');
+    }
+    setDirectoryImporting(false);
   }
 
   async function handleScrape() {
@@ -689,6 +762,88 @@ export default function Admin() {
                     </div>
                   </ScrollArea>
                 )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Directory Scraper Section */}
+        <Card className="theater-card border-[hsl(var(--theater-gold))]/30 mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Search className="w-5 h-5 text-[hsl(var(--theater-gold))]" />
+              Directory Scraper
+            </CardTitle>
+            <CardDescription>
+              Paste a theater directory or listing page URL (e.g., Playbill job listings, Backstage, theater education pages). The AI will find all program links and extract details.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex gap-3">
+              <Input
+                value={directoryUrl}
+                onChange={(e) => setDirectoryUrl(e.target.value)}
+                placeholder="https://www.playbill.com/job/listing or https://www.backstage.com/casting/"
+                className="flex-1"
+              />
+              <Button
+                onClick={handleDirectoryScan}
+                disabled={directoryScanning || !directoryUrl}
+                className="bg-[hsl(var(--theater-gold))] hover:bg-[hsl(42,65%,42%)] text-[hsl(0,8%,6%)] gap-2 font-semibold"
+              >
+                {directoryScanning ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <ListFilter className="w-4 h-4" />
+                )}
+                {directoryScanning ? 'Scanning...' : 'Scan Directory'}
+              </Button>
+            </div>
+
+            {directoryError && (
+              <div className="mt-3 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm flex items-center gap-2">
+                <AlertCircle className="w-4 h-4" />
+                {directoryError}
+              </div>
+            )}
+
+            {directoryResults && directoryResults.length > 0 && (
+              <div className="mt-4">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                    <span className="font-medium text-[hsl(var(--foreground))]">
+                      Found {directoryResults.length} program(s)
+                    </span>
+                  </div>
+                  <Button
+                    onClick={handleImportDirectoryResults}
+                    disabled={directoryImporting}
+                    className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(355,60%,30%)] text-[hsl(var(--primary-foreground))] gap-2"
+                  >
+                    {directoryImporting ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Upload className="w-4 h-4" />
+                    )}
+                    {directoryImporting ? 'Importing...' : `Import All ${directoryResults.length} as Pending`}
+                  </Button>
+                </div>
+                <ScrollArea className="max-h-64">
+                  <div className="space-y-2">
+                    {directoryResults.map((program: any, i: number) => (
+                      <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[hsl(var(--muted))]/30 border border-[hsl(var(--border))]">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-[hsl(var(--foreground))] truncate">{program.name}</p>
+                          <p className="text-xs text-[hsl(var(--muted-foreground))] truncate">{program.theater} — {program.location}</p>
+                        </div>
+                        <Badge className="ml-2 shrink-0 text-xs bg-[hsl(var(--theater-gold))]/15 text-[hsl(var(--theater-gold))] border-[hsl(var(--theater-gold))]/30">
+                          {program.confidence}%
+                        </Badge>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
               </div>
             )}
           </CardContent>
