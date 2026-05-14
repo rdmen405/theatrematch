@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { getTheaterPrograms, getPendingPrograms, createProgram, updateProgram, deleteProgram, approveProgram } from '@/lib/storage';
+import { getTheaterPrograms, getPendingPrograms, createProgram, updateProgram, deleteProgram, approveProgram, bulkCreatePrograms } from '@/lib/storage';
 import { TheaterProgram, VocalRange, ExperienceLevel, ProgramType } from '@/types';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,10 @@ import {
   CheckCircle2,
   Eye,
   AlertCircle,
+  Upload,
+  Download,
+  FileText,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 const VOCAL_RANGES: VocalRange[] = [
@@ -67,9 +71,163 @@ const EMPTY_PROGRAM: Omit<TheaterProgram, 'id'> = {
   imageUrl: '',
 };
 
+// CSV column headers matching the template
+const CSV_HEADERS = [
+  'name', 'theater', 'location', 'type', 'description',
+  'vocal_range_needed', 'age_min', 'age_max', 'experience_level',
+  'is_scholarship', 'scholarship_details', 'deadline', 'start_date',
+  'duration', 'stipend', 'tuition', 'url', 'image_url',
+];
+
+function generateCSVTemplate(): string {
+  const header = CSV_HEADERS.join(',');
+  const example = [
+    'Summer Mainstage Intensive',
+    'Williamstown Theatre Festival',
+    'Williamstown, MA',
+    'Summer Stock',
+    '"A 10-week intensive training program for emerging actors, featuring masterclasses, rehearsals, and performances."',
+    '"Soprano,Mezzo-Soprano,Tenor,Baritone"',
+    '18',
+    '30',
+    'Intermediate',
+    'true',
+    'Full scholarship — no tuition. Housing provided.',
+    '2026-03-15',
+    '2026-06-01',
+    '10 weeks',
+    '$350/week',
+    '',
+    'https://wtfestival.org/programs',
+    '',
+  ].join(',');
+  return `${header}\n${example}`;
+}
+
+function downloadCSV(content: string, filename: string) {
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function parseCSVLine(line: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === '"') {
+      inQuotes = !inQuotes;
+    } else if (char === ',' && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+function parseCSV(csv: string): { programs: Omit<TheaterProgram, 'id'>[]; errors: string[] } {
+  const errors: string[] = [];
+  const programs: Omit<TheaterProgram, 'id'>[] = [];
+
+  const lines = csv.split('\n').filter((line) => line.trim());
+  if (lines.length < 2) {
+    errors.push('CSV must have a header row and at least one data row.');
+    return { programs, errors };
+  }
+
+  // Parse header
+  const headers = parseCSVLine(lines[0]).map((h) => h.toLowerCase().trim());
+  const requiredHeaders = ['name', 'theater', 'location', 'type', 'description', 'deadline', 'start_date', 'duration'];
+  const missingHeaders = requiredHeaders.filter((h) => !headers.includes(h));
+  if (missingHeaders.length > 0) {
+    errors.push(`Missing required columns: ${missingHeaders.join(', ')}`);
+    return { programs, errors };
+  }
+
+  // Parse each data row
+  for (let i = 1; i < lines.length; i++) {
+    const values = parseCSVLine(lines[i]);
+    if (values.length === 0 || (values.length === 1 && !values[0])) continue;
+
+    const row: Record<string, string> = {};
+    headers.forEach((header, idx) => {
+      row[header] = values[idx] || '';
+    });
+
+    // Validate required fields
+    const rowErrors: string[] = [];
+    if (!row.name) rowErrors.push('name is required');
+    if (!row.theater) rowErrors.push('theater is required');
+    if (!row.location) rowErrors.push('location is required');
+
+    if (rowErrors.length > 0) {
+      errors.push(`Row ${i + 1}: ${rowErrors.join(', ')}`);
+      continue;
+    }
+
+    // Parse vocal ranges (comma-separated, case-insensitive)
+    const vocalRangeNeeded: VocalRange[] = [];
+    if (row.vocal_range_needed) {
+      const rawRanges = row.vocal_range_needed.split(',').map((r) => r.trim());
+      const validRanges = VOCAL_RANGES.map((r) => r.toLowerCase());
+      for (const raw of rawRanges) {
+        const idx = validRanges.indexOf(raw.toLowerCase());
+        if (idx >= 0) {
+          vocalRangeNeeded.push(VOCAL_RANGES[idx]);
+        }
+      }
+    }
+
+    // Validate type
+    const validTypes = PROGRAM_TYPES.map((t) => t.toLowerCase());
+    const typeIdx = validTypes.indexOf(row.type?.toLowerCase() || '');
+    const type: ProgramType = typeIdx >= 0 ? PROGRAM_TYPES[typeIdx] : 'Workshop';
+
+    // Validate experience level
+    const validLevels = EXPERIENCE_LEVELS.map((l) => l.toLowerCase());
+    const levelIdx = validLevels.indexOf(row.experience_level?.toLowerCase() || '');
+    const experienceLevel: ExperienceLevel = levelIdx >= 0 ? EXPERIENCE_LEVELS[levelIdx] : 'Intermediate';
+
+    programs.push({
+      name: row.name,
+      theater: row.theater,
+      location: row.location,
+      type,
+      description: row.description || '',
+      vocalRangeNeeded,
+      ageRange: {
+        min: parseInt(row.age_min) || 18,
+        max: parseInt(row.age_max) || 35,
+      },
+      experienceLevel,
+      isScholarship: row.is_scholarship?.toLowerCase() === 'true' || row.is_scholarship === '1',
+      scholarshipDetails: row.scholarship_details || '',
+      deadline: row.deadline || new Date().toISOString().split('T')[0],
+      startDate: row.start_date || new Date().toISOString().split('T')[0],
+      duration: row.duration || 'Unknown',
+      stipend: row.stipend || '',
+      tuition: row.tuition || '',
+      url: row.url || '',
+      imageUrl: row.image_url || '',
+    });
+  }
+
+  return { programs, errors };
+}
+
 export default function Admin() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [programs, setPrograms] = useState<TheaterProgram[]>([]);
   const [pendingPrograms, setPendingPrograms] = useState<TheaterProgram[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,6 +244,11 @@ export default function Admin() {
   const [scrapedData, setScrapedData] = useState<any>(null);
   const [scrapeError, setScrapeError] = useState('');
 
+  // CSV import state
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<{ success: number; errors: string[] } | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+
   useEffect(() => {
     loadPrograms();
   }, []);
@@ -99,6 +262,68 @@ export default function Admin() {
     setPrograms(active);
     setPendingPrograms(pending);
     setLoading(false);
+  }
+
+  function handleDownloadTemplate() {
+    const csv = generateCSVTemplate();
+    downloadCSV(csv, 'theatermatch-program-template.csv');
+  }
+
+  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) processFile(file);
+    // Reset so the same file can be re-uploaded
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+
+  function handleDrop(e: React.DragEvent) {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) processFile(file);
+  }
+
+  function processFile(file: File) {
+    if (!file.name.endsWith('.csv')) {
+      setImportResult({ success: 0, errors: ['Please upload a .csv file.'] });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const csv = e.target?.result as string;
+      const { programs: parsed, errors: parseErrors } = parseCSV(csv);
+
+      if (parseErrors.length > 0 && parsed.length === 0) {
+        setImportResult({ success: 0, errors: parseErrors });
+        return;
+      }
+
+      // Show preview and ask for confirmation
+      const confirmMsg = `Found ${parsed.length} program(s) to import.${parseErrors.length > 0 ? `\n\n${parseErrors.length} row(s) have errors:\n${parseErrors.slice(0, 5).join('\n')}` : ''}\n\nImport ${parsed.length} valid program(s) as pending review?`;
+      if (!confirm(confirmMsg)) return;
+
+      handleBulkImport(parsed);
+    };
+    reader.readAsText(file);
+  }
+
+  async function handleBulkImport(programs: Omit<TheaterProgram, 'id'>[]) {
+    setImporting(true);
+    setImportResult(null);
+
+    try {
+      const result = await bulkCreatePrograms(programs);
+      setImportResult(result);
+      await loadPrograms();
+      if (result.success > 0) {
+        setActiveTab('pending');
+      }
+    } catch (err: any) {
+      setImportResult({ success: 0, errors: [err.message] });
+    }
+
+    setImporting(false);
   }
 
   async function handleScrape() {
@@ -116,7 +341,6 @@ export default function Admin() {
 
       setScrapedData(data);
 
-      // Auto-fill the form with scraped data
       setForm({
         name: data.name || '',
         theater: data.theater || '',
@@ -154,7 +378,6 @@ export default function Admin() {
 
     setSaving(true);
     try {
-      // Create directly with pending status via raw insert
       const { error: insertError } = await supabase
         .from('theater_programs')
         .insert({
@@ -380,6 +603,97 @@ export default function Admin() {
           </CardContent>
         </Card>
 
+        {/* CSV Bulk Import Section */}
+        <Card className="theater-card border-[hsl(var(--theater-gold))]/30 mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileSpreadsheet className="w-5 h-5 text-[hsl(var(--theater-gold))]" />
+              Bulk CSV Import
+            </CardTitle>
+            <CardDescription>
+              Download the template, fill in your programs, and upload. All imported programs go to Pending Review.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Button
+                onClick={handleDownloadTemplate}
+                variant="outline"
+                className="border-[hsl(var(--theater-gold))]/40 text-[hsl(var(--theater-gold))] gap-2"
+              >
+                <Download className="w-4 h-4" />
+                Download CSV Template
+              </Button>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv"
+                onChange={handleFileSelect}
+                className="hidden"
+              />
+
+              <div
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
+                className={`flex-1 border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+                  dragOver
+                    ? 'border-[hsl(var(--theater-gold))] bg-[hsl(var(--theater-gold))]/5'
+                    : 'border-[hsl(var(--border))] hover:border-[hsl(var(--theater-gold))]/50'
+                }`}
+              >
+                {importing ? (
+                  <div className="flex items-center justify-center gap-2 text-[hsl(var(--muted-foreground))]">
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    Importing programs...
+                  </div>
+                ) : (
+                  <div className="text-[hsl(var(--muted-foreground))]">
+                    <Upload className="w-6 h-6 mx-auto mb-2" />
+                    <p className="text-sm font-medium">Drop CSV file here or click to browse</p>
+                    <p className="text-xs mt-1">.csv files only</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Import result feedback */}
+            {importResult && (
+              <div className={`mt-4 p-4 rounded-lg border ${
+                importResult.success > 0 && importResult.errors.length === 0
+                  ? 'bg-emerald-500/10 border-emerald-500/30'
+                  : importResult.success > 0
+                  ? 'bg-amber-500/10 border-amber-500/30'
+                  : 'bg-red-500/10 border-red-500/30'
+              }`}>
+                <div className="flex items-center gap-2 mb-2">
+                  {importResult.success > 0 ? (
+                    <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                  ) : (
+                    <AlertCircle className="w-5 h-5 text-red-400" />
+                  )}
+                  <span className="font-medium text-[hsl(var(--foreground))]">
+                    {importResult.success > 0
+                      ? `Successfully imported ${importResult.success} program(s)`
+                      : 'Import failed'}
+                  </span>
+                </div>
+                {importResult.errors.length > 0 && (
+                  <ScrollArea className="max-h-32">
+                    <div className="space-y-1">
+                      {importResult.errors.map((err, i) => (
+                        <p key={i} className="text-xs text-red-400">{err}</p>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
           <TabsList className="bg-[hsl(var(--theater-velvet))] border border-[hsl(var(--theater-velvet))]">
@@ -514,7 +828,7 @@ export default function Admin() {
             </Card>
           ))}
         </div>
-        {pendingPrograms.length === 0 && (<Card className="theater-card text-center py-12"><CardContent><Eye className="w-12 h-12 mx-auto text-[hsl(var(--muted-foreground))] mb-3" /><p className="text-[hsl(var(--muted-foreground))]">No programs pending review. Scraped programs will appear here.</p></CardContent></Card>)}
+        {pendingPrograms.length === 0 && (<Card className="theater-card text-center py-12"><CardContent><Eye className="w-12 h-12 mx-auto text-[hsl(var(--muted-foreground))] mb-3" /><p className="text-[hsl(var(--muted-foreground))]">No programs pending review. Upload a CSV or scrape a program to get started.</p></CardContent></Card>)}
           </TabsContent>
         </Tabs>
       </main>

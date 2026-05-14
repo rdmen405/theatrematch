@@ -254,6 +254,52 @@ export async function deleteProgram(id: string): Promise<void> {
   if (error) throw error;
 }
 
+// ─── Admin: Bulk Import ─────────────────────────────────────
+
+export async function bulkCreatePrograms(programs: Omit<TheaterProgram, 'id'>[]): Promise<{ success: number; errors: string[] }> {
+  const errors: string[] = [];
+  let success = 0;
+
+  for (let i = 0; i < programs.length; i++) {
+    const program = programs[i];
+    try {
+      const { error } = await supabase
+        .from('theater_programs')
+        .insert({
+          name: program.name,
+          theater: program.theater,
+          location: program.location,
+          type: program.type,
+          description: program.description,
+          vocal_range_needed: program.vocalRangeNeeded,
+          age_min: program.ageRange.min,
+          age_max: program.ageRange.max,
+          experience_level: program.experienceLevel,
+          is_scholarship: program.isScholarship,
+          scholarship_details: program.scholarshipDetails || null,
+          deadline: program.deadline,
+          start_date: program.startDate,
+          duration: program.duration,
+          stipend: program.stipend || null,
+          tuition: program.tuition || null,
+          url: program.url,
+          image_url: program.imageUrl,
+          status: 'pending_review',
+        });
+
+      if (error) {
+        errors.push(`Row ${i + 2}: ${error.message}`);
+      } else {
+        success++;
+      }
+    } catch (err: any) {
+      errors.push(`Row ${i + 2}: ${err.message}`);
+    }
+  }
+
+  return { success, errors };
+}
+
 // ─── Helpers ────────────────────────────────────────────────
 
 export function generateUUID(): string {
