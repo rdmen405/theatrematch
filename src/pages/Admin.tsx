@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { getTheaterPrograms, getPendingPrograms, createProgram, updateProgram, deleteProgram, approveProgram, bulkCreatePrograms } from '@/lib/storage';
-import { TheaterProgram, VocalRange, ExperienceLevel, ProgramType } from '@/types';
+import { getTheaterPrograms, getPendingPrograms, createProgram, updateProgram, deleteProgram, approveProgram, bulkCreatePrograms, getAuditions, getPendingAuditions, createAudition, updateAudition, deleteAudition, approveAudition, bulkCreateAuditions } from '@/lib/storage';
+import { TheaterProgram, VocalRange, ExperienceLevel, ProgramType, Audition, AuditionRole, AuditionType } from '@/types';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -258,18 +258,54 @@ export default function Admin() {
   const [directoryError, setDirectoryError] = useState('');
   const [directoryImporting, setDirectoryImporting] = useState(false);
 
+  // Audition state
+  const [auditions, setAuditions] = useState<Audition[]>([]);
+  const [pendingAuditions, setPendingAuditions] = useState<Audition[]>([]);
+  const [editingAuditionId, setEditingAuditionId] = useState<string | null>(null);
+  const [isAddingAudition, setIsAddingAudition] = useState(false);
+  const [auditionForm, setAuditionForm] = useState<Omit<Audition, 'id' | 'createdAt'>>({
+    showName: '',
+    theater: '',
+    location: '',
+    type: 'Musical',
+    description: '',
+    roles: [],
+    auditionDate: '',
+    callbackDate: '',
+    rehearsalStart: '',
+    performanceDates: '',
+    isPaid: false,
+    payDetails: '',
+    isUnion: false,
+    unionDetails: '',
+    url: '',
+    imageUrl: '',
+    status: 'active',
+  });
+  const [newRole, setNewRole] = useState<AuditionRole>({
+    name: '',
+    ageRange: { min: 8, max: 18 },
+    vocalRange: null,
+    gender: 'Any',
+    description: '',
+  });
+
   useEffect(() => {
     loadPrograms();
   }, []);
 
   async function loadPrograms() {
     setLoading(true);
-    const [active, pending] = await Promise.all([
+    const [active, pending, activeAuditions, pendingAuds] = await Promise.all([
       getTheaterPrograms(),
       getPendingPrograms(),
+      getAuditions(),
+      getPendingAuditions(),
     ]);
     setPrograms(active);
     setPendingPrograms(pending);
+    setAuditions(activeAuditions);
+    setPendingAuditions(pendingAuds);
     setLoading(false);
   }
 
@@ -582,6 +618,121 @@ export default function Admin() {
       await loadPrograms();
     } catch (err: any) {
       setError(err.message || 'Failed to delete program.');
+    }
+  }
+
+  // ─── Audition handlers ──────────────────────────────────────
+
+  function startAddAudition() {
+    setAuditionForm({
+      showName: '',
+      theater: '',
+      location: '',
+      type: 'Musical',
+      description: '',
+      roles: [],
+      auditionDate: '',
+      callbackDate: '',
+      rehearsalStart: '',
+      performanceDates: '',
+      isPaid: false,
+      payDetails: '',
+      isUnion: false,
+      unionDetails: '',
+      url: '',
+      imageUrl: '',
+      status: 'active',
+    });
+    setEditingAuditionId(null);
+    setIsAddingAudition(true);
+    setError('');
+  }
+
+  function startEditAudition(audition: Audition) {
+    setAuditionForm({
+      showName: audition.showName,
+      theater: audition.theater,
+      location: audition.location,
+      type: audition.type,
+      description: audition.description,
+      roles: audition.roles,
+      auditionDate: audition.auditionDate,
+      callbackDate: audition.callbackDate || '',
+      rehearsalStart: audition.rehearsalStart || '',
+      performanceDates: audition.performanceDates || '',
+      isPaid: audition.isPaid,
+      payDetails: audition.payDetails || '',
+      isUnion: audition.isUnion,
+      unionDetails: audition.unionDetails || '',
+      url: audition.url,
+      imageUrl: audition.imageUrl,
+      status: audition.status,
+    });
+    setEditingAuditionId(audition.id);
+    setIsAddingAudition(false);
+    setError('');
+  }
+
+  function cancelAuditionEdit() {
+    setEditingAuditionId(null);
+    setIsAddingAudition(false);
+    setError('');
+  }
+
+  function addRole() {
+    if (!newRole.name) return;
+    setAuditionForm((prev) => ({
+      ...prev,
+      roles: [...prev.roles, { ...newRole }],
+    }));
+    setNewRole({ name: '', ageRange: { min: 8, max: 18 }, vocalRange: null, gender: 'Any', description: '' });
+  }
+
+  function removeRole(index: number) {
+    setAuditionForm((prev) => ({
+      ...prev,
+      roles: prev.roles.filter((_, i) => i !== index),
+    }));
+  }
+
+  async function handleSaveAudition() {
+    setError('');
+    if (!auditionForm.showName || !auditionForm.theater || !auditionForm.location || !auditionForm.auditionDate) {
+      setError('Please fill in show name, theater, location, and audition date.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (editingAuditionId) {
+        await updateAudition(editingAuditionId, auditionForm);
+      } else {
+        await createAudition(auditionForm);
+      }
+      await loadPrograms();
+      cancelAuditionEdit();
+    } catch (err: any) {
+      setError(err.message || 'Failed to save audition.');
+    }
+    setSaving(false);
+  }
+
+  async function handleDeleteAudition(id: string) {
+    if (!confirm('Are you sure you want to delete this audition? This cannot be undone.')) return;
+    try {
+      await deleteAudition(id);
+      await loadPrograms();
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete audition.');
+    }
+  }
+
+  async function handleApproveAudition(id: string) {
+    try {
+      await approveAudition(id);
+      await loadPrograms();
+    } catch (err: any) {
+      setError(err.message || 'Failed to approve audition.');
     }
   }
 
