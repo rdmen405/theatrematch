@@ -1,11 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { getProfileByUserId, getTheaterPrograms, getNotificationsByUserId } from '@/lib/storage';
+import { getProfileByUserId, getTheaterPrograms, getNotificationsByUserId, getAuditions } from '@/lib/storage';
 import { getAllMatches, getHighMatches } from '@/lib/matchingEngine';
 import { scanProgram, getFreePrograms } from '@/lib/scholarshipScanner';
 import { notificationService } from '@/lib/notificationService';
-import { MatchResult, TheaterProgram, ActorProfile, Notification } from '@/types';
+import { MatchResult, TheaterProgram, ActorProfile, Notification, Audition, AuditionRole } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -149,6 +149,98 @@ function MatchCard({ match, onNotify }: { match: MatchResult; onNotify?: () => v
   );
 }
 
+function AuditionCard({ audition }: { audition: Audition }) {
+  const kidRoles = audition.roles.filter((r) => r.ageRange.max <= 18);
+  const adultRoles = audition.roles.filter((r) => r.ageRange.min >= 18);
+  const hasKids = kidRoles.length > 0;
+  const hasAdults = adultRoles.length > 0;
+
+  return (
+    <Card className="theater-card border-[hsl(var(--theater-velvet))]">
+      <CardHeader className="pb-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <CardTitle className="text-lg leading-tight truncate">{audition.showName}</CardTitle>
+            <CardDescription className="mt-1">{audition.theater}</CardDescription>
+          </div>
+          <Badge className="shrink-0 bg-[hsl(var(--theater-red))]/15 text-[hsl(var(--theater-red))] border-[hsl(var(--theater-red))]/30">
+            {audition.type}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="outline" className="gap-1 text-[hsl(var(--foreground))] border-[hsl(var(--border))]">
+            <MapPin className="w-3 h-3" /> {audition.location}
+          </Badge>
+          <Badge variant="outline" className="gap-1 text-[hsl(var(--foreground))] border-[hsl(var(--border))]">
+            <Calendar className="w-3 h-3" /> {new Date(audition.auditionDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+          </Badge>
+          {audition.isPaid && (
+            <Badge className="bg-emerald-500/15 text-emerald-400 border-emerald-500/30 gap-1">
+              <DollarSign className="w-3 h-3" /> Paid
+            </Badge>
+          )}
+          {audition.isUnion && (
+            <Badge variant="outline" className="text-amber-400 border-amber-500/30">Union</Badge>
+          )}
+        </div>
+
+        <p className="text-sm text-[hsl(var(--foreground))] line-clamp-2 opacity-80">{audition.description}</p>
+
+        {/* Roles */}
+        <div className="space-y-2">
+          {hasKids && (
+            <div>
+              <div className="flex items-center gap-2 mb-1.5">
+                <Badge className="bg-pink-500/15 text-pink-400 border-pink-500/30 text-xs">Kids 8-18</Badge>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {kidRoles.map((role, i) => (
+                  <Badge key={i} variant="outline" className="text-xs text-[hsl(var(--foreground))] border-[hsl(var(--border))]">
+                    {role.name} {role.ageRange.min}-{role.ageRange.max}
+                    {role.vocalRange && <span className="text-[hsl(var(--theater-red))] ml-1">• {role.vocalRange}</span>}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+          {hasAdults && (
+            <div>
+              <div className="flex items-center gap-2 mb-1.5">
+                <Badge className="bg-blue-500/15 text-blue-400 border-blue-500/30 text-xs">Adults 18+</Badge>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {adultRoles.map((role, i) => (
+                  <Badge key={i} variant="outline" className="text-xs text-[hsl(var(--foreground))] border-[hsl(var(--border))]">
+                    {role.name} {role.ageRange.min}-{role.ageRange.max}
+                    {role.vocalRange && <span className="text-[hsl(var(--theater-red))] ml-1">• {role.vocalRange}</span>}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {audition.payDetails && (
+          <p className="text-xs text-[hsl(var(--muted-foreground))]">{audition.payDetails}</p>
+        )}
+
+        {audition.url && (
+          <a
+            href={audition.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-xs text-[hsl(var(--theater-gold))] hover:underline"
+          >
+            View Audition Notice →
+          </a>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Dashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -157,21 +249,25 @@ export default function Dashboard() {
   const [showFreeOnly, setShowFreeOnly] = useState(false);
   const [profile, setProfile] = useState<ActorProfile | null>(null);
   const [programs, setPrograms] = useState<TheaterProgram[]>([]);
+  const [auditions, setAuditions] = useState<Audition[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [mainTab, setMainTab] = useState('programs');
 
   useEffect(() => {
     if (!user) return;
 
     async function loadData() {
       setLoading(true);
-      const [profileData, programsData, notifsData] = await Promise.all([
+      const [profileData, programsData, auditionsData, notifsData] = await Promise.all([
         getProfileByUserId(user!.id),
         getTheaterPrograms(),
+        getAuditions(),
         getNotificationsByUserId(user!.id),
       ]);
       setProfile(profileData);
       setPrograms(programsData);
+      setAuditions(auditionsData);
       setNotifications(notifsData);
       setLoading(false);
     }
@@ -378,95 +474,144 @@ export default function Dashboard() {
           </CardContent>
         </Card>
 
-        {/* Matches Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <div>
-            <h2 className="text-2xl font-bold text-[hsl(var(--foreground))] flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-[hsl(var(--theater-gold))]" />
-              Your Matches
-            </h2>
-            <p className="text-[hsl(var(--muted-foreground))] text-sm mt-1">
-              Programs ranked by match score based on your profile
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant={showFreeOnly ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setShowFreeOnly(!showFreeOnly)}
-              className={`gap-2 ${
-                showFreeOnly
-                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                  : 'border-[hsl(var(--border))] text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]'
-              }`}
-            >
-              <Filter className="w-4 h-4" />
-              Free Only
-            </Button>
-          </div>
-        </div>
-
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
+        {/* Main Tab Switcher: Programs | Auditions */}
+        <Tabs value={mainTab} onValueChange={setMainTab} className="mb-8">
           <TabsList className="bg-[hsl(var(--theater-velvet))] border border-[hsl(var(--theater-velvet))]">
             <TabsTrigger
-              value="all"
+              value="programs"
               className="text-[hsl(var(--foreground))] data-[state=active]:bg-[hsl(var(--theater-red))] data-[state=active]:text-white"
             >
-              All Matches ({allMatches.length})
+              Training Programs ({programs.length})
             </TabsTrigger>
             <TabsTrigger
-              value="high"
+              value="auditions"
               className="text-[hsl(var(--foreground))] data-[state=active]:bg-[hsl(var(--theater-red))] data-[state=active]:text-white"
             >
-              High Matches ({highMatches.length})
+              Auditions ({auditions.length})
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="all" className="mt-6">
-            {displayedMatches.length === 0 ? (
-              <Card className="theater-card text-center py-12">
-                <CardContent>
-                  <Filter className="w-12 h-12 mx-auto text-[hsl(var(--muted-foreground))] mb-3" />
-                  <p className="text-[hsl(var(--muted-foreground))]">No programs match the current filter.</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {displayedMatches.map((match) => (
-                  <MatchCard
-                    key={match.program.id}
-                    match={match}
-                    onNotify={
-                      match.isHighMatch && !notifySent.has(match.program.id)
-                        ? () => handleNotify(match)
-                        : undefined
-                    }
-                  />
-                ))}
+          {/* Programs Tab Content */}
+          <TabsContent value="programs" className="mt-6">
+            {/* Matches Section */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h2 className="text-2xl font-bold text-[hsl(var(--foreground))] flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-[hsl(var(--theater-gold))]" />
+                  Your Matches
+                </h2>
+                <p className="text-[hsl(var(--muted-foreground))] text-sm mt-1">
+                  Programs ranked by match score based on your profile
+                </p>
               </div>
-            )}
+              <div className="flex items-center gap-2">
+                <Button
+                  variant={showFreeOnly ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setShowFreeOnly(!showFreeOnly)}
+                  className={`gap-2 ${
+                    showFreeOnly
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                      : 'border-[hsl(var(--border))] text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))] hover:text-[hsl(var(--foreground))]'
+                  }`}
+                >
+                  <Filter className="w-4 h-4" />
+                  Free Only
+                </Button>
+              </div>
+            </div>
+
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-8">
+              <TabsList className="bg-[hsl(var(--theater-velvet))] border border-[hsl(var(--theater-velvet))]">
+                <TabsTrigger
+                  value="all"
+                  className="text-[hsl(var(--foreground))] data-[state=active]:bg-[hsl(var(--theater-red))] data-[state=active]:text-white"
+                >
+                  All Matches ({allMatches.length})
+                </TabsTrigger>
+                <TabsTrigger
+                  value="high"
+                  className="text-[hsl(var(--foreground))] data-[state=active]:bg-[hsl(var(--theater-red))] data-[state=active]:text-white"
+                >
+                  High Matches ({highMatches.length})
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="all" className="mt-6">
+                {displayedMatches.length === 0 ? (
+                  <Card className="theater-card text-center py-12">
+                    <CardContent>
+                      <Filter className="w-12 h-12 mx-auto text-[hsl(var(--muted-foreground))] mb-3" />
+                      <p className="text-[hsl(var(--muted-foreground))]">No programs match the current filter.</p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {displayedMatches.map((match) => (
+                      <MatchCard
+                        key={match.program.id}
+                        match={match}
+                        onNotify={
+                          match.isHighMatch && !notifySent.has(match.program.id)
+                            ? () => handleNotify(match)
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="high" className="mt-6">
+                {displayedMatches.length === 0 ? (
+                  <Card className="theater-card text-center py-12">
+                    <CardContent>
+                      <Trophy className="w-12 h-12 mx-auto text-[hsl(var(--muted-foreground))] mb-3" />
+                      <p className="text-[hsl(var(--muted-foreground))]">No high matches with the current filter.</p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {displayedMatches.map((match) => (
+                      <MatchCard
+                        key={match.program.id}
+                        match={match}
+                        onNotify={
+                          !notifySent.has(match.program.id)
+                            ? () => handleNotify(match)
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
           </TabsContent>
 
-          <TabsContent value="high" className="mt-6">
-            {displayedMatches.length === 0 ? (
+          {/* Auditions Tab Content */}
+          <TabsContent value="auditions" className="mt-6">
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-[hsl(var(--foreground))] flex items-center gap-2">
+                <Mic className="w-5 h-5 text-[hsl(var(--theater-red))]" />
+                Upcoming Auditions
+              </h2>
+              <p className="text-[hsl(var(--muted-foreground))] text-sm mt-1">
+                Browse open audition calls. Kids roles (8-18) and adult roles (18+) are labeled separately.
+              </p>
+            </div>
+
+            {auditions.length === 0 ? (
               <Card className="theater-card text-center py-12">
                 <CardContent>
-                  <Trophy className="w-12 h-12 mx-auto text-[hsl(var(--muted-foreground))] mb-3" />
-                  <p className="text-[hsl(var(--muted-foreground))]">No high matches with the current filter.</p>
+                  <Music className="w-12 h-12 mx-auto text-[hsl(var(--muted-foreground))] mb-3" />
+                  <p className="text-[hsl(var(--muted-foreground))]">No auditions available yet. Check back soon!</p>
                 </CardContent>
               </Card>
             ) : (
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {displayedMatches.map((match) => (
-                  <MatchCard
-                    key={match.program.id}
-                    match={match}
-                    onNotify={
-                      !notifySent.has(match.program.id)
-                        ? () => handleNotify(match)
-                        : undefined
-                    }
-                  />
+                {auditions.map((audition) => (
+                  <AuditionCard key={audition.id} audition={audition} />
                 ))}
               </div>
             )}

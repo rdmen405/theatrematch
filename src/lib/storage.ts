@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { ActorProfile, Notification, TheaterProgram } from '@/types';
+import { ActorProfile, Audition, Notification, TheaterProgram } from '@/types';
 
 // ─── Profiles ───────────────────────────────────────────────
 
@@ -284,6 +284,208 @@ export async function bulkCreatePrograms(programs: Omit<TheaterProgram, 'id'>[])
           tuition: program.tuition || null,
           url: program.url,
           image_url: program.imageUrl,
+          status: 'pending_review',
+        });
+
+      if (error) {
+        errors.push(`Row ${i + 2}: ${error.message}`);
+      } else {
+        success++;
+      }
+    } catch (err: any) {
+      errors.push(`Row ${i + 2}: ${err.message}`);
+    }
+  }
+
+  return { success, errors };
+}
+
+// ─── Auditions ──────────────────────────────────────────────
+
+export async function getAuditions(): Promise<Audition[]> {
+  const { data, error } = await supabase
+    .from('auditions')
+    .select('*')
+    .eq('status', 'active')
+    .order('audition_date');
+
+  if (error || !data) return [];
+
+  return data.map((a: any) => ({
+    id: a.id,
+    showName: a.show_name,
+    theater: a.theater,
+    location: a.location,
+    type: a.type,
+    description: a.description,
+    roles: a.roles || [],
+    auditionDate: a.audition_date,
+    callbackDate: a.callback_date,
+    rehearsalStart: a.rehearsal_start,
+    performanceDates: a.performance_dates,
+    isPaid: a.is_paid,
+    payDetails: a.pay_details,
+    isUnion: a.is_union,
+    unionDetails: a.union_details,
+    url: a.url,
+    imageUrl: a.image_url,
+    status: a.status,
+    createdAt: a.created_at,
+  }));
+}
+
+export async function getPendingAuditions(): Promise<Audition[]> {
+  const { data, error } = await supabase
+    .from('auditions')
+    .select('*')
+    .eq('status', 'pending_review')
+    .order('created_at', { ascending: false });
+
+  if (error || !data) return [];
+
+  return data.map((a: any) => ({
+    id: a.id,
+    showName: a.show_name,
+    theater: a.theater,
+    location: a.location,
+    type: a.type,
+    description: a.description,
+    roles: a.roles || [],
+    auditionDate: a.audition_date,
+    callbackDate: a.callback_date,
+    rehearsalStart: a.rehearsal_start,
+    performanceDates: a.performance_dates,
+    isPaid: a.is_paid,
+    payDetails: a.pay_details,
+    isUnion: a.is_union,
+    unionDetails: a.union_details,
+    url: a.url,
+    imageUrl: a.image_url,
+    status: a.status,
+    createdAt: a.created_at,
+  }));
+}
+
+export async function createAudition(audition: Omit<Audition, 'id' | 'createdAt'>): Promise<Audition> {
+  const { data, error } = await supabase
+    .from('auditions')
+    .insert({
+      show_name: audition.showName,
+      theater: audition.theater,
+      location: audition.location,
+      type: audition.type,
+      description: audition.description,
+      roles: audition.roles,
+      audition_date: audition.auditionDate,
+      callback_date: audition.callbackDate,
+      rehearsal_start: audition.rehearsalStart,
+      performance_dates: audition.performanceDates,
+      is_paid: audition.isPaid,
+      pay_details: audition.payDetails,
+      is_union: audition.isUnion,
+      union_details: audition.unionDetails,
+      url: audition.url,
+      image_url: audition.imageUrl,
+      status: 'active',
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  return {
+    id: data.id,
+    showName: data.show_name,
+    theater: data.theater,
+    location: data.location,
+    type: data.type,
+    description: data.description,
+    roles: data.roles || [],
+    auditionDate: data.audition_date,
+    callbackDate: data.callback_date,
+    rehearsalStart: data.rehearsal_start,
+    performanceDates: data.performance_dates,
+    isPaid: data.is_paid,
+    payDetails: data.pay_details,
+    isUnion: data.is_union,
+    unionDetails: data.union_details,
+    url: data.url,
+    imageUrl: data.image_url,
+    status: data.status,
+    createdAt: data.created_at,
+  };
+}
+
+export async function updateAudition(id: string, audition: Omit<Audition, 'id' | 'createdAt'>): Promise<void> {
+  const { error } = await supabase
+    .from('auditions')
+    .update({
+      show_name: audition.showName,
+      theater: audition.theater,
+      location: audition.location,
+      type: audition.type,
+      description: audition.description,
+      roles: audition.roles,
+      audition_date: audition.auditionDate,
+      callback_date: audition.callbackDate,
+      rehearsal_start: audition.rehearsalStart,
+      performance_dates: audition.performanceDates,
+      is_paid: audition.isPaid,
+      pay_details: audition.payDetails,
+      is_union: audition.isUnion,
+      union_details: audition.unionDetails,
+      url: audition.url,
+      image_url: audition.imageUrl,
+    })
+    .eq('id', id);
+
+  if (error) throw error;
+}
+
+export async function deleteAudition(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('auditions')
+    .delete()
+    .eq('id', id);
+
+  if (error) throw error;
+}
+
+export async function approveAudition(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('auditions')
+    .update({ status: 'active' })
+    .eq('id', id);
+
+  if (error) throw error;
+}
+
+export async function bulkCreateAuditions(auditions: Omit<Audition, 'id' | 'createdAt'>[]): Promise<{ success: number; errors: string[] }> {
+  const errors: string[] = [];
+  let success = 0;
+
+  for (let i = 0; i < auditions.length; i++) {
+    const a = auditions[i];
+    try {
+      const { error } = await supabase
+        .from('auditions')
+        .insert({
+          show_name: a.showName,
+          theater: a.theater,
+          location: a.location,
+          type: a.type,
+          description: a.description,
+          roles: a.roles,
+          audition_date: a.auditionDate,
+          callback_date: a.callbackDate,
+          rehearsal_start: a.rehearsalStart,
+          performance_dates: a.performanceDates,
+          is_paid: a.isPaid,
+          pay_details: a.payDetails,
+          is_union: a.isUnion,
+          union_details: a.unionDetails,
+          url: a.url,
+          image_url: a.imageUrl,
           status: 'pending_review',
         });
 

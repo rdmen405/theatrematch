@@ -70,6 +70,38 @@ export interface MatchBreakdown {
   scholarshipBonus: number;
 }
 
+export interface AuditionRole {
+  name: string;
+  ageRange: { min: number; max: number };
+  vocalRange: VocalRange | null;
+  gender: string;
+  description: string;
+}
+
+export interface Audition {
+  id: string;
+  showName: string;
+  theater: string;
+  location: string;
+  type: AuditionType;
+  description: string;
+  roles: AuditionRole[];
+  auditionDate: string;
+  callbackDate: string | null;
+  rehearsalStart: string | null;
+  performanceDates: string | null;
+  isPaid: boolean;
+  payDetails: string | null;
+  isUnion: boolean;
+  unionDetails: string | null;
+  url: string;
+  imageUrl: string;
+  status: 'active' | 'pending_review';
+  createdAt: string;
+}
+
+export type AuditionType = 'Musical' | 'Play' | 'Opera' | 'Commercial' | 'Film/TV' | 'Workshop';
+
 export interface Notification {
   id: string;
   userId: string;
