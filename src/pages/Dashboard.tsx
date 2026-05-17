@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { getProfileByUserId, getTheaterPrograms, getNotificationsByUserId, getAuditions } from '@/lib/storage';
+import { getProfileByUserId, getTheaterPrograms, getNotificationsByUserId, getAuditions, saveProfile } from '@/lib/storage';
 import { getAllMatches, getHighMatches } from '@/lib/matchingEngine';
 import { scanProgram, getFreePrograms } from '@/lib/scholarshipScanner';
 import { notificationService } from '@/lib/notificationService';
@@ -11,6 +11,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Switch } from '@/components/ui/switch';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Music,
   LogOut,
@@ -253,6 +256,26 @@ export default function Dashboard() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [mainTab, setMainTab] = useState('programs');
+  const [alertEmail, setAlertEmail] = useState('');
+  const [alertMinScore, setAlertMinScore] = useState(70);
+
+  useEffect(() => {
+    if (profile) {
+      setAlertEmail(profile.alertEmail || '');
+      setAlertMinScore(profile.alertMinScore || 70);
+    }
+  }, [profile]);
+
+  async function handleUpdateAlertPrefs(updates: Partial<ActorProfile>) {
+    if (!profile) return;
+    const updated = { ...profile, ...updates };
+    setProfile(updated);
+    try {
+      await saveProfile(updated);
+    } catch (err) {
+      console.error('Failed to save alert preferences:', err);
+    }
+  }
 
   useEffect(() => {
     if (!user) return;
@@ -471,6 +494,94 @@ export default function Dashboard() {
             >
               Edit Profile
             </Button>
+          </CardContent>
+        </Card>
+
+        {/* Alert Preferences */}
+        <Card className="theater-card border-[hsl(var(--theater-gold))]/20 mb-8">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Bell className="w-5 h-5 text-[hsl(var(--theater-gold))]" />
+              Alert Preferences
+            </CardTitle>
+            <CardDescription>
+              Get notified when new programs or auditions match your profile.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {profile ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-sm font-medium">Enable Alerts</Label>
+                    <p className="text-xs text-[hsl(var(--muted-foreground))]">Receive email notifications for new matches</p>
+                  </div>
+                  <Switch
+                    checked={profile.alertsEnabled}
+                    onCheckedChange={(v) => handleUpdateAlertPrefs({ alertsEnabled: v })}
+                  />
+                </div>
+
+                {profile.alertsEnabled && (
+                  <>
+                    <div className="border-t border-[hsl(var(--border))] pt-4 space-y-3">
+                      <div className="space-y-2">
+                        <Label className="text-sm">Email for Alerts</Label>
+                        <Input
+                          value={profile.alertEmail || ''}
+                          onChange={(e) => setAlertEmail(e.target.value)}
+                          onBlur={() => handleUpdateAlertPrefs({ alertEmail: alertEmail })}
+                          placeholder="you@example.com"
+                          type="email"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label className="text-sm font-medium">Program Alerts</Label>
+                          <p className="text-xs text-[hsl(var(--muted-foreground))]">New training programs</p>
+                        </div>
+                        <Switch
+                          checked={profile.alertForPrograms}
+                          onCheckedChange={(v) => handleUpdateAlertPrefs({ alertForPrograms: v })}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <Label className="text-sm font-medium">Audition Alerts</Label>
+                          <p className="text-xs text-[hsl(var(--muted-foreground))]">New audition listings</p>
+                        </div>
+                        <Switch
+                          checked={profile.alertForAuditions}
+                          onCheckedChange={(v) => handleUpdateAlertPrefs({ alertForAuditions: v })}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label className="text-sm">Minimum Match Score (%)</Label>
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="range"
+                            min="50"
+                            max="95"
+                            step="5"
+                            value={profile.alertMinScore}
+                            onChange={(e) => setAlertMinScore(parseInt(e.target.value))}
+                            onMouseUp={() => handleUpdateAlertPrefs({ alertMinScore: alertMinScore })}
+                            onTouchEnd={() => handleUpdateAlertPrefs({ alertMinScore: alertMinScore })}
+                            className="flex-1 accent-[hsl(var(--theater-red))]"
+                          />
+                          <span className="text-sm font-bold text-[hsl(var(--theater-gold))] w-10 text-right">{profile.alertMinScore}%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-[hsl(var(--muted-foreground))]">Create a profile to enable alerts.</p>
+            )}
           </CardContent>
         </Card>
 

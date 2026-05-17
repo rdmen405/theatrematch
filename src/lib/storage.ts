@@ -443,7 +443,7 @@ export async function createAudition(audition: Omit<Audition, 'id' | 'createdAt'
 
   if (error) throw error;
 
-  return {
+  const result = {
     id: data.id,
     showName: data.show_name,
     theater: data.theater,
@@ -464,6 +464,10 @@ export async function createAudition(audition: Omit<Audition, 'id' | 'createdAt'
     status: data.status,
     createdAt: data.created_at,
   };
+
+  triggerAlerts('new_audition', data.id, data.show_name, data.theater, data.location);
+
+  return result;
 }
 
 export async function updateAudition(id: string, audition: Omit<Audition, 'id' | 'createdAt'>): Promise<void> {
