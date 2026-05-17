@@ -21,6 +21,12 @@ export async function getProfileByUserId(userId: string): Promise<ActorProfile |
     location: data.location,
     experienceLevel: data.experience_level,
     bio: data.bio || '',
+    alertsEnabled: data.alerts_enabled || false,
+    alertEmail: data.alert_email || null,
+    alertPhone: data.alert_phone || null,
+    alertForPrograms: data.alert_for_programs !== false,
+    alertForAuditions: data.alert_for_auditions !== false,
+    alertMinScore: data.alert_min_score || 70,
     createdAt: data.created_at,
     updatedAt: data.updated_at,
   };
@@ -37,6 +43,12 @@ export async function saveProfile(profile: ActorProfile): Promise<void> {
       location: profile.location,
       experience_level: profile.experienceLevel,
       bio: profile.bio,
+      alerts_enabled: profile.alertsEnabled,
+      alert_email: profile.alertEmail,
+      alert_phone: profile.alertPhone,
+      alert_for_programs: profile.alertForPrograms,
+      alert_for_auditions: profile.alertForAuditions,
+      alert_min_score: profile.alertMinScore,
       updated_at: new Date().toISOString(),
     });
 
@@ -117,6 +129,39 @@ export async function approveProgram(id: string): Promise<void> {
     .eq('id', id);
 
   if (error) throw error;
+
+  // Trigger alerts for the newly approved program
+  const { data: program } = await supabase
+    .from('theater_programs')
+    .select('name, theater, location')
+    .eq('id', id)
+    .single();
+
+  if (program) {
+    triggerAlerts('new_program', id, program.name, program.theater, program.location);
+  }
+}
+
+async function triggerAlerts(
+  type: 'new_program' | 'new_audition',
+  entityId: string,
+  entityName: string,
+  theaterName: string,
+  location: string
+) {
+  try {
+    await supabase.functions.invoke('send-alerts', {
+      body: {
+        type,
+        entity_id: entityId,
+        entity_name: entityName,
+        theater_name: theaterName,
+        location,
+      },
+    });
+  } catch (err) {
+    console.error('[storage] Failed to trigger alerts:', err);
+  }
 }
 
 // ─── Notifications ──────────────────────────────────────────
@@ -195,7 +240,7 @@ export async function createProgram(program: Omit<TheaterProgram, 'id'>): Promis
 
   if (error) throw error;
 
-  return {
+  const result = {
     id: data.id,
     name: data.name,
     theater: data.theater,
@@ -215,6 +260,11 @@ export async function createProgram(program: Omit<TheaterProgram, 'id'>): Promis
     url: data.url,
     imageUrl: data.image_url,
   };
+
+  // Trigger alerts for new active program
+  triggerAlerts('new_program', data.id, data.name, data.theater, data.location);
+
+  return result;
 }
 
 export async function updateProgram(id: string, program: Omit<TheaterProgram, 'id'>): Promise<void> {
@@ -458,6 +508,17 @@ export async function approveAudition(id: string): Promise<void> {
     .eq('id', id);
 
   if (error) throw error;
+
+  // Trigger alerts for the newly approved audition
+  const { data: audition } = await supabase
+    .from('auditions')
+    .select('show_name, theater, location')
+    .eq('id', id)
+    .single();
+
+  if (audition) {
+    triggerAlerts('new_audition', id, audition.show_name, audition.theater, audition.location);
+  }
 }
 
 export async function bulkCreateAuditions(auditions: Omit<Audition, 'id' | 'createdAt'>[]): Promise<{ success: number; errors: string[] }> {

@@ -7,6 +7,12 @@ export interface ActorProfile {
   location: string;
   experienceLevel: ExperienceLevel;
   bio: string;
+  alertsEnabled: boolean;
+  alertEmail: string | null;
+  alertPhone: string | null;
+  alertForPrograms: boolean;
+  alertForAuditions: boolean;
+  alertMinScore: number;
   createdAt: string;
   updatedAt: string;
 }

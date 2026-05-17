@@ -1,4 +1,4 @@
-import { Notification, MatchResult } from '@/types';
+import { Notification, MatchResult, Audition } from '@/types';
 import { saveNotification } from './storage';
 
 interface EmailPayload {
@@ -175,6 +175,90 @@ class NotificationService {
       const smsSent = await this.sendSms({
         to: userPhone,
         message: `🎭 TheatreMatch: ${match.program.name} at ${match.program.theater} is a ${match.score}% match! Deadline: ${match.program.deadline}. ${match.program.isScholarship ? 'Scholarship available!' : ''}`,
+      });
+
+      smsNotif.status = smsSent ? 'sent' : 'failed';
+      smsNotif.sentAt = smsSent ? new Date().toISOString() : null;
+      await saveNotification(smsNotif);
+      notifications.push(smsNotif);
+    }
+
+    return notifications;
+  }
+
+  async notifyAuditionMatch(
+    userId: string,
+    userEmail: string,
+    userPhone: string | null,
+    audition: Audition,
+    matchedRoles: string[],
+    score: number
+  ): Promise<Notification[]> {
+    const notifications: Notification[] = [];
+    const rolesList = matchedRoles.slice(0, 5).join(', ') + (matchedRoles.length > 5 ? ` +${matchedRoles.length - 5} more` : '');
+
+    const emailNotif: Notification = {
+      id: '',
+      userId,
+      programId: audition.id,
+      programName: audition.showName,
+      theaterName: audition.theater,
+      matchScore: score,
+      type: 'email',
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      sentAt: null,
+    };
+
+    const emailSent = await this.sendEmail({
+      to: userEmail,
+      subject: `🎭 Audition Alert: ${audition.showName} at ${audition.theater}`,
+      body: `
+        <div style="font-family: Georgia, serif; max-width: 600px; margin: 0 auto; background: #fdf8f0; border: 2px solid #8b1a1a; border-radius: 12px; overflow: hidden;">
+          <div style="background: linear-gradient(135deg, #8b1a1a, #c4a23a); padding: 30px; text-align: center;">
+            <h1 style="color: #fdf8f0; margin: 0; font-size: 24px;">🎭 Audition Alert</h1>
+            <p style="color: #fdf8f0; margin: 8px 0 0; opacity: 0.9;">You match roles in this production</p>
+          </div>
+          <div style="padding: 30px;">
+            <h2 style="color: #8b1a1a; margin: 0 0 8px;">${audition.showName}</h2>
+            <p style="color: #5a4a3a; margin: 0 0 16px; font-size: 16px;">${audition.theater} — ${audition.location}</p>
+            <div style="background: #f0e8d8; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+              <p style="margin: 0 0 8px; color: #3d2e1e; font-size: 14px; font-weight: bold;">Matched Roles: ${rolesList}</p>
+              <p style="margin: 0; color: #3d2e1e; font-size: 14px; line-height: 1.6;">${audition.description.substring(0, 200)}...</p>
+            </div>
+            <div style="border-top: 1px solid #d4c4a8; padding-top: 16px;">
+              <p style="color: #5a4a3a; font-size: 13px; margin: 0 0 4px;"><strong>🎬 Audition Date:</strong> ${audition.auditionDate}</p>
+              ${audition.callbackDate ? `<p style="color: #5a4a3a; font-size: 13px; margin: 0 0 4px;"><strong>📞 Callbacks:</strong> ${audition.callbackDate}</p>` : ''}
+              ${audition.isPaid ? `<p style="color: #2d7a2d; font-size: 13px; margin: 0 0 4px;"><strong>💰 Paid:</strong> ${audition.payDetails || 'Yes'}</p>` : ''}
+              ${audition.isUnion ? `<p style="color: #5a4a3a; font-size: 13px; margin: 0 0 4px;"><strong>📋 Union:</strong> ${audition.unionDetails || 'Yes'}</p>` : ''}
+            </div>
+          </div>
+        </div>
+      `,
+    });
+
+    emailNotif.status = emailSent ? 'sent' : 'failed';
+    emailNotif.sentAt = emailSent ? new Date().toISOString() : null;
+    await saveNotification(emailNotif);
+    notifications.push(emailNotif);
+
+    if (userPhone) {
+      const smsNotif: Notification = {
+        id: '',
+        userId,
+        programId: audition.id,
+        programName: audition.showName,
+        theaterName: audition.theater,
+        matchScore: score,
+        type: 'sms',
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        sentAt: null,
+      };
+
+      const smsSent = await this.sendSms({
+        to: userPhone,
+        message: `🎭 TheatreMatch Audition: ${audition.showName} at ${audition.theater}. Roles: ${rolesList}. Audition: ${audition.auditionDate}. ${audition.isPaid ? 'PAID. ' : ''}`,
       });
 
       smsNotif.status = smsSent ? 'sent' : 'failed';
