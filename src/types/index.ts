@@ -3,10 +3,16 @@ export interface ActorProfile {
   userId: string;
   name: string;
   age: number;
+  dateOfBirth: string | null;
   vocalRange: VocalRange;
   location: string;
   experienceLevel: ExperienceLevel;
   bio: string;
+  isMinor: boolean;
+  parentName: string | null;
+  parentEmail: string | null;
+  parentConsent: boolean;
+  consentDate: string | null;
   alertsEnabled: boolean;
   alertEmail: string | null;
   alertPhone: string | null;

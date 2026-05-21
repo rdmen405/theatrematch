@@ -5,6 +5,7 @@ import { getProfileByUserId, getTheaterPrograms, getNotificationsByUserId, getAu
 import { getAllMatches, getHighMatches } from '@/lib/matchingEngine';
 import { scanProgram, getFreePrograms } from '@/lib/scholarshipScanner';
 import { notificationService } from '@/lib/notificationService';
+import LegalDisclaimer from '@/components/LegalDisclaimer';
 import { MatchResult, TheaterProgram, ActorProfile, Notification, Audition, AuditionRole } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -777,6 +778,7 @@ export default function Dashboard() {
           </div>
         )}
       </main>
+      <LegalDisclaimer />
     </div>
   );
 }

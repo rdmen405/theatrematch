@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import LegalDisclaimer from '@/components/LegalDisclaimer';
 import { Music, Sparkles, Bell, GraduationCap, Star, ArrowRight, Mic, MapPin, Trophy, User } from 'lucide-react';
 
 export default function Landing() {
@@ -167,6 +168,7 @@ export default function Landing() {
           Connecting actors with their stage since 2025
         </p>
       </footer>
+      <LegalDisclaimer />
     </div>
   );
 }

@@ -2,12 +2,20 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
+interface SignupMetadata {
+  dateOfBirth: string;
+  isMinor: boolean;
+  parentName: string | null;
+  parentEmail: string | null;
+  parentConsent: boolean;
+}
+
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  signup: (email: string, password: string, name: string) => Promise<{ success: boolean; error?: string }>;
+  signup: (email: string, password: string, name: string, metadata?: SignupMetadata) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
 }
 
@@ -40,12 +48,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true };
   };
 
-  const signup = async (email: string, password: string, name: string) => {
+  const signup = async (email: string, password: string, name: string, metadata?: SignupMetadata) => {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { name },
+        data: {
+          name,
+          date_of_birth: metadata?.dateOfBirth || null,
+          is_minor: metadata?.isMinor || false,
+          parent_name: metadata?.parentName || null,
+          parent_email: metadata?.parentEmail || null,
+          parent_consent: metadata?.parentConsent || false,
+        },
       },
     });
 
