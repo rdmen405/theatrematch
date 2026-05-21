@@ -6,7 +6,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const SENDGRID_API_KEY = Deno.env.get("SENDGRID_API_KEY") || "";
+const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY") || "";
 const FROM_EMAIL = "alerts@theatrematch.com";
 const FROM_NAME = "TheatreMatch";
 
@@ -101,28 +101,28 @@ serve(async (req) => {
           </div>
         `;
 
-        if (SENDGRID_API_KEY) {
-          const sgResponse = await fetch("https://api.sendgrid.com/v3/mail/send", {
+        if (BREVO_API_KEY) {
+          const brevoResponse = await fetch("https://api.brevo.com/v3/smtp/email", {
             method: "POST",
             headers: {
-              "Authorization": `Bearer ${SENDGRID_API_KEY}`,
+              "api-key": BREVO_API_KEY,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              personalizations: [{ to: [{ email }] }],
-              from: { email: FROM_EMAIL, name: FROM_NAME },
+              sender: { email: FROM_EMAIL, name: FROM_NAME },
+              to: [{ email }],
               subject,
-              content: [{ type: "text/html", value: htmlBody }],
+              htmlContent: htmlBody,
             }),
           });
 
-          if (sgResponse.ok) {
+          if (brevoResponse.ok) {
             sentCount++;
             console.log("[send-alerts] Email sent to:", email);
           } else {
-            const errText = await sgResponse.text();
-            console.error("[send-alerts] SendGrid error for", email, ":", sgResponse.status, errText);
-            errors.push(`Failed for ${email}: ${sgResponse.status}`);
+            const errText = await brevoResponse.text();
+            console.error("[send-alerts] Brevo error for", email, ":", brevoResponse.status, errText);
+            errors.push(`Failed for ${email}: ${brevoResponse.status}`);
           }
         } else {
           console.log("[send-alerts] MOCK EMAIL to:", email);

@@ -13,14 +13,14 @@ interface SmsPayload {
 }
 
 class NotificationService {
-  private sendgridApiKey: string | null = null;
+  private brevoApiKey: string | null = null;
   private twilioAccountSid: string | null = null;
   private twilioAuthToken: string | null = null;
   private twilioPhoneNumber: string | null = null;
 
-  configureSendGrid(apiKey: string): void {
-    this.sendgridApiKey = apiKey;
-    console.log('[NotificationService] SendGrid configured');
+  configureBrevo(apiKey: string): void {
+    this.brevoApiKey = apiKey;
+    console.log('[NotificationService] Brevo configured');
   }
 
   configureTwilio(accountSid: string, authToken: string, phoneNumber: string): void {
@@ -31,30 +31,30 @@ class NotificationService {
   }
 
   async sendEmail(payload: EmailPayload): Promise<boolean> {
-    if (this.sendgridApiKey) {
+    if (this.brevoApiKey) {
       try {
-        const response = await fetch('https://api.sendgrid.com/v3/mail/send', {
+        const response = await fetch('https://api.brevo.com/v3/smtp/email', {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${this.sendgridApiKey}`,
+            'api-key': this.brevoApiKey,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            personalizations: [{ to: [{ email: payload.to }] }],
-            from: { email: 'notifications@theatrematch.com', name: 'TheatreMatch' },
+            sender: { email: 'notifications@theatrematch.com', name: 'TheatreMatch' },
+            to: [{ email: payload.to }],
             subject: payload.subject,
-            content: [{ type: 'text/html', value: payload.body }],
+            htmlContent: payload.body,
           }),
         });
 
         if (response.ok) {
-          console.log('[NotificationService] Email sent via SendGrid');
+          console.log('[NotificationService] Email sent via Brevo');
           return true;
         }
-        console.warn('[NotificationService] SendGrid send failed:', response.status);
+        console.warn('[NotificationService] Brevo send failed:', response.status);
         return false;
       } catch (error) {
-        console.error('[NotificationService] SendGrid error:', error);
+        console.error('[NotificationService] Brevo error:', error);
         return false;
       }
     }
