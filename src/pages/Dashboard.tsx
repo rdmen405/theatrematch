@@ -34,6 +34,7 @@ import {
   XCircle,
   Send,
   Loader2,
+  Shield,
 } from 'lucide-react';
 
 function MatchCard({ match, onNotify }: { match: MatchResult; onNotify?: () => void }) {
@@ -487,6 +488,12 @@ export default function Dashboard() {
               <span className="text-[hsl(var(--foreground))]">{profile.location}</span>
             </div>
             <Badge variant="outline" className="text-[hsl(var(--foreground))] border-[hsl(var(--border))]">{profile.experienceLevel}</Badge>
+            {profile.isMinor && (
+              <Badge className="bg-amber-500/15 text-amber-400 border-amber-500/30 gap-1">
+                <Shield className="w-3 h-3" />
+                Minor — Parental Consent
+              </Badge>
+            )}
             <Button
               variant="ghost"
               size="sm"
