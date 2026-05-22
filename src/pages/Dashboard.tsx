@@ -248,7 +248,7 @@ function AuditionCard({ audition }: { audition: Audition }) {
 }
 
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('all');
   const [notifySent, setNotifySent] = useState<Set<string>>(new Set());
@@ -397,14 +397,16 @@ export default function Dashboard() {
               <Building2 className="w-4 h-4" />
               <span className="hidden sm:inline">Theater Portal</span>
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate('/admin')}
-              className="gap-2 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50"
-            >
-              Admin
-            </Button>
+            {isAdmin && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate('/admin')}
+                className="gap-2 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50"
+              >
+                Admin
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"

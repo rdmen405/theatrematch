@@ -14,6 +14,7 @@ interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isAdmin: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   signup: (email: string, password: string, name: string, metadata?: SignupMetadata) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
@@ -76,8 +77,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
+  const isAdmin = user?.email === 'admin@theatrematch.com' || user?.app_metadata?.role === 'admin';
+
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, isAdmin, login, signup, logout }}>
       {children}
     </AuthContext.Provider>
   );
