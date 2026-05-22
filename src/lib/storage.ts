@@ -21,6 +21,9 @@ export async function getProfileByUserId(userId: string): Promise<ActorProfile |
     location: data.location,
     experienceLevel: data.experience_level,
     bio: data.bio || '',
+    role: data.role || 'actor',
+    theaterCompany: data.theater_company || null,
+    theaterWebsite: data.theater_website || null,
     isMinor: data.is_minor || false,
     parentEmail: data.parent_email || null,
     parentConsent: data.parent_consent || false,
@@ -47,6 +50,9 @@ export async function saveProfile(profile: ActorProfile): Promise<void> {
       location: profile.location,
       experience_level: profile.experienceLevel,
       bio: profile.bio,
+      role: profile.role,
+      theater_company: profile.theaterCompany,
+      theater_website: profile.theaterWebsite,
       is_minor: profile.isMinor,
       parent_email: profile.parentEmail,
       parent_consent: profile.parentConsent,
@@ -96,6 +102,8 @@ export async function getTheaterPrograms(): Promise<TheaterProgram[]> {
     tuition: p.tuition,
     url: p.url,
     imageUrl: p.image_url,
+    submittedBy: p.submitted_by || null,
+    submittedByTheater: p.submitted_by_theater || null,
   }));
 }
 
@@ -127,6 +135,8 @@ export async function getPendingPrograms(): Promise<TheaterProgram[]> {
     tuition: p.tuition,
     url: p.url,
     imageUrl: p.image_url,
+    submittedBy: p.submitted_by || null,
+    submittedByTheater: p.submitted_by_theater || null,
   }));
 }
 
@@ -388,6 +398,8 @@ export async function getAuditions(): Promise<Audition[]> {
     url: a.url,
     imageUrl: a.image_url,
     status: a.status,
+    submittedBy: a.submitted_by || null,
+    submittedByTheater: a.submitted_by_theater || null,
     createdAt: a.created_at,
   }));
 }
@@ -420,6 +432,8 @@ export async function getPendingAuditions(): Promise<Audition[]> {
     url: a.url,
     imageUrl: a.image_url,
     status: a.status,
+    submittedBy: a.submitted_by || null,
+    submittedByTheater: a.submitted_by_theater || null,
     createdAt: a.created_at,
   }));
 }
