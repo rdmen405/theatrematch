@@ -11,7 +11,7 @@ import Dashboard from "./pages/Dashboard";
 import CreateProfile from "./pages/CreateProfile";
 import EditProfile from "./pages/EditProfile";
 import Admin from "./pages/Admin";
-import TheaterSubmit from "./pages/TheaterSubmit";
+import TheaterPortal from "./pages/TheaterPortal";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -106,6 +106,14 @@ const App = () => (
               element={
                 <ProtectedRoute>
                   <Admin />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/theater-portal"
+              element={
+                <ProtectedRoute>
+                  <TheaterPortal />
                 </ProtectedRoute>
               }
             />
