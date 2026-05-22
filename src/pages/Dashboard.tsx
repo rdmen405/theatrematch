@@ -392,7 +392,7 @@ export default function Dashboard() {
               variant="ghost"
               size="sm"
               onClick={() => navigate('/theater-portal')}
-              className="gap-2 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--theater-gold))]"
+              className="gap-2 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50"
             >
               <Building2 className="w-4 h-4" />
               <span className="hidden sm:inline">Theater Portal</span>
@@ -401,7 +401,7 @@ export default function Dashboard() {
               variant="ghost"
               size="sm"
               onClick={() => navigate('/admin')}
-              className="gap-2 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--theater-gold))]"
+              className="gap-2 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50"
             >
               Admin
             </Button>
@@ -409,7 +409,7 @@ export default function Dashboard() {
               variant="ghost"
               size="sm"
               onClick={() => navigate('/profile/edit')}
-              className="gap-2 text-[hsl(var(--foreground))] hover:text-[hsl(var(--theater-gold))]"
+              className="gap-2 text-[hsl(var(--foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50"
             >
               <User className="w-4 h-4" />
               <span className="hidden sm:inline">{profile.name}</span>
@@ -508,7 +508,7 @@ export default function Dashboard() {
               variant="ghost"
               size="sm"
               onClick={() => navigate('/profile/edit')}
-              className="ml-auto text-[hsl(var(--theater-gold))] hover:text-[hsl(var(--theater-gold))]"
+              className="ml-auto text-[hsl(var(--theater-gold))] hover:text-[hsl(42,55%,45%)] hover:bg-[hsl(var(--muted))]/50"
             >
               Edit Profile
             </Button>

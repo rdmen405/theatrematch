@@ -80,7 +80,7 @@ export default function EditProfile() {
         <Button
           variant="ghost"
           onClick={() => navigate('/dashboard')}
-          className="mb-6 gap-2 text-[hsl(var(--foreground))] hover:text-[hsl(var(--theater-gold))]"
+          className="mb-6 gap-2 text-[hsl(var(--foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Dashboard

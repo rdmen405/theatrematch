@@ -149,7 +149,7 @@ export default function TheaterPortal() {
         <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard')}
-              className="gap-2 text-[hsl(var(--foreground))] hover:text-[hsl(var(--theater-gold))]">
+              className="gap-2 text-[hsl(var(--foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50">
               <ArrowLeft className="w-4 h-4" /> Dashboard
             </Button>
             <div className="flex items-center gap-2">
