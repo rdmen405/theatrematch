@@ -418,7 +418,7 @@ export default function Dashboard() {
               variant="ghost"
               size="sm"
               onClick={logout}
-              className="gap-2 text-[hsl(var(--foreground))] hover:text-red-400"
+              className="gap-2 text-[hsl(var(--muted-foreground))] hover:text-red-400 hover:bg-red-500/10"
             >
               <LogOut className="w-4 h-4" />
             </Button>
