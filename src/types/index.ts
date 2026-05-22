@@ -7,9 +7,6 @@ export interface ActorProfile {
   location: string;
   experienceLevel: ExperienceLevel;
   bio: string;
-  role: 'actor' | 'theater';
-  theaterCompany: string | null;
-  theaterWebsite: string | null;
   isMinor: boolean;
   parentEmail: string | null;
   parentConsent: boolean;
@@ -58,11 +55,9 @@ export interface TheaterProgram {
   tuition: string | null;
   url: string;
   imageUrl: string;
-  submittedBy: string | null;
-  submittedByTheater: string | null;
 }
 
-export type ProgramType = 
+export type ProgramType =
   | 'Summer Stock'
   | 'Regional Theater'
   | 'Training Conservatory'
@@ -112,8 +107,6 @@ export interface Audition {
   url: string;
   imageUrl: string;
   status: 'active' | 'pending_review';
-  submittedBy: string | null;
-  submittedByTheater: string | null;
   createdAt: string;
 }
 
