@@ -435,6 +435,23 @@ export default function Admin() {
     setDirectoryImporting(false);
   }
 
+  const [cleaningUp, setCleaningUp] = useState(false);
+  const [cleanupResult, setCleanupResult] = useState<{ deletedPrograms: number; deletedAuditions: number } | null>(null);
+
+  async function handleCleanup() {
+    setCleaningUp(true);
+    setCleanupResult(null);
+    try {
+      const { data, error } = await supabase.functions.invoke('cleanup-expired', {});
+      if (error) throw new Error(error.message);
+      setCleanupResult(data);
+      await loadPrograms();
+    } catch (err: any) {
+      console.error('Cleanup failed:', err);
+    }
+    setCleaningUp(false);
+  }
+
   async function handleScrape() {
     if (!scrapeUrl) return;
     setScraping(true);
@@ -997,6 +1014,44 @@ export default function Admin() {
                 </ScrollArea>
               </div>
             )}
+          </CardContent>
+        </Card>
+
+        {/* Cleanup Expired Card */}
+        <Card className="theater-card border-[hsl(var(--theater-velvet))] mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Trash2 className="w-5 h-5 text-red-400" />
+              Cleanup Expired Entries
+            </CardTitle>
+            <CardDescription>
+              Delete all programs with past deadlines and auditions with past dates. This keeps the database clean automatically.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-4">
+              <Button
+                onClick={handleCleanup}
+                disabled={cleaningUp}
+                variant="outline"
+                className="gap-2 border-red-500/40 text-red-400 hover:bg-red-500/10"
+              >
+                {cleaningUp ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Trash2 className="w-4 h-4" />
+                )}
+                {cleaningUp ? 'Cleaning...' : 'Delete All Expired'}
+              </Button>
+              {cleanupResult && (
+                <div className="text-sm text-[hsl(var(--foreground))]">
+                  <span className="text-emerald-400">{cleanupResult.deletedPrograms} programs</span>
+                  {' and '}
+                  <span className="text-emerald-400">{cleanupResult.deletedAuditions} auditions</span>
+                  {' removed.'}
+                </div>
+              )}
+            </div>
           </CardContent>
         </Card>
 
