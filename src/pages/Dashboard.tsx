@@ -401,16 +401,14 @@ export default function Dashboard() {
               <Building2 className="w-4 h-4" />
               Theater Portal
             </Button>
-            {isAdmin && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate('/admin')}
-                className="gap-2 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50"
-              >
-                Admin
-              </Button>
-            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate('/admin')}
+              className="gap-2 text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50"
+            >
+              Admin
+            </Button>
             <Button
               variant="ghost"
               size="sm"
@@ -450,15 +448,13 @@ export default function Dashboard() {
               <Building2 className="w-4 h-4" />
               Theater Portal
             </button>
-            {isAdmin && (
-              <button
-                onClick={() => { navigate('/admin'); setMobileMenuOpen(false); }}
-                className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50 transition-colors"
-              >
-                <Shield className="w-4 h-4" />
-                Admin
-              </button>
-            )}
+            <button
+              onClick={() => { navigate('/admin'); setMobileMenuOpen(false); }}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50 transition-colors"
+            >
+              <Shield className="w-4 h-4" />
+              Admin
+            </button>
             <button
               onClick={() => { navigate('/profile/edit'); setMobileMenuOpen(false); }}
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50 transition-colors"
