@@ -1,10 +1,26 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import LegalDisclaimer from '@/components/LegalDisclaimer';
-import { Music, Sparkles, Bell, GraduationCap, Star, ArrowRight, Mic, MapPin, Trophy, User } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { Music, Sparkles, Bell, GraduationCap, Star, ArrowRight, Mic, MapPin, Trophy, User, Megaphone, Building2 } from 'lucide-react';
 
 export default function Landing() {
+  const [programCount, setProgramCount] = useState(24);
+  const [auditionCount, setAuditionCount] = useState(15);
+
+  useEffect(() => {
+    async function fetchCounts() {
+      const [progRes, audRes] = await Promise.all([
+        supabase.from('theater_programs').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+        supabase.from('auditions').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+      ]);
+      if (progRes.count !== null) setProgramCount(progRes.count);
+      if (audRes.count !== null) setAuditionCount(audRes.count);
+    }
+    fetchCounts();
+  }, []);
   return (
     <div className="min-h-screen bg-[hsl(var(--theater-dark))]">
       {/* Hero */}
@@ -25,9 +41,9 @@ export default function Landing() {
           </h1>
 
           <p className="mt-6 text-lg text-[hsl(var(--foreground))] max-w-2xl mx-auto leading-relaxed opacity-80">
-            TheatreMatch uses AI to connect actors with regional theater programs,
-            summer stocks, and training conservatories. Get personalized match scores,
-            find scholarship opportunities, and never miss a deadline.
+            TheatreMatch connects actors with training programs, auditions, and theater opportunities nationwide.
+            Get personalized match scores, browse open casting calls for kids and adults,
+            and never miss a deadline.
           </p>
 
           <div className="mt-10 flex flex-col sm:flex-row gap-4 justify-center">
@@ -65,12 +81,12 @@ export default function Landing() {
           <Card className="theater-card border-[hsl(var(--theater-velvet))] text-center">
             <CardContent className="p-8">
               <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 flex items-center justify-center mx-auto mb-5">
-                <GraduationCap className="w-7 h-7 text-emerald-400" />
+                <Megaphone className="w-7 h-7 text-emerald-400" />
               </div>
-              <h3 className="text-xl font-bold text-[hsl(var(--foreground))] mb-3">Scholarship Scanner</h3>
+              <h3 className="text-xl font-bold text-[hsl(var(--foreground))] mb-3">Auditions & Programs</h3>
               <p className="text-[hsl(var(--foreground))] leading-relaxed opacity-80">
-                Automatically identifies free programs, stipends, and scholarship opportunities
-                by scanning program descriptions for key terms.
+                Browse training programs and open audition calls. Kids roles (8-18) and adult roles
+                are clearly labeled so you can find the right fit.
               </p>
             </CardContent>
           </Card>
@@ -99,9 +115,9 @@ export default function Landing() {
         <div className="grid md:grid-cols-4 gap-6">
           {[
             { icon: User, title: 'Create Profile', desc: 'Set your age, vocal range, location, and experience level.' },
-            { icon: Sparkles, title: 'Get Matched', desc: 'Our engine scores 20+ programs against your profile.' },
-            { icon: GraduationCap, title: 'Find Scholarships', desc: 'Filter for free and stipend-backed programs.' },
-            { icon: Bell, title: 'Get Alerts', desc: 'Receive notifications for high-match opportunities.' },
+            { icon: Sparkles, title: 'Get Matched', desc: 'Our engine scores programs and auditions against your profile.' },
+            { icon: Megaphone, title: 'Browse Auditions', desc: 'Find open casting calls with kids and adult roles.' },
+            { icon: Bell, title: 'Get Alerts', desc: 'Receive email notifications for new matching opportunities.' },
           ].map((step, i) => (
             <div key={i} className="text-center">
               <div className="w-12 h-12 rounded-xl bg-[hsl(var(--theater-red))]/10 flex items-center justify-center mx-auto mb-4">
@@ -119,10 +135,10 @@ export default function Landing() {
       <section className="max-w-4xl mx-auto px-4 pb-24">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
-            { value: '20+', label: 'Theater Programs', icon: Music },
-            { value: '5', label: 'Program Types', icon: Star },
-            { value: '100%', label: 'Free Tier', icon: GraduationCap },
-            { value: 'Real-time', label: 'Match Scoring', icon: Sparkles },
+            { value: `${programCount}+`, label: 'Programs', icon: GraduationCap },
+            { value: `${auditionCount}+`, label: 'Auditions', icon: Megaphone },
+            { value: '6', label: 'Program Types', icon: Star },
+            { value: '100%', label: 'Free to Use', icon: Trophy },
           ].map((stat, i) => (
             <Card key={i} className="theater-card border-[hsl(var(--theater-velvet))] text-center">
               <CardContent className="p-6">
@@ -135,6 +151,28 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* For Theaters */}
+      <section className="max-w-3xl mx-auto px-4 pb-24 text-center">
+        <Card className="theater-card border-[hsl(var(--theater-gold))]/30">
+          <CardContent className="p-10">
+            <Building2 className="w-12 h-12 text-[hsl(var(--theater-gold))] mx-auto mb-4" />
+            <h2 className="text-2xl font-bold text-[hsl(var(--theater-cream))] mb-3">
+              Are You a Theater Company?
+            </h2>
+            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+              Submit your training programs and audition listings to reach thousands of actors.
+              All submissions are reviewed before publishing.
+            </p>
+            <Link to="/theater-portal">
+              <Button size="lg" variant="outline" className="gap-2 px-8 border-[hsl(var(--theater-gold))]/40 text-[hsl(var(--theater-gold))] hover:bg-[hsl(var(--theater-gold))]/10">
+                Open Theater Portal
+                <ArrowRight className="w-5 h-5" />
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </section>
+
       {/* CTA */}
       <section className="max-w-3xl mx-auto px-4 pb-24 text-center">
         <Card className="theater-card border-[hsl(var(--theater-red))]/30 theater-glow">
@@ -144,7 +182,7 @@ export default function Landing() {
               Ready to Find Your Next Role?
             </h2>
             <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-              Join TheatreMatch and let our AI matching engine connect you with the perfect theater program.
+              Join TheatreMatch and let our AI matching engine connect you with the perfect opportunity.
             </p>
             <Link to="/signup">
               <Button size="lg" className="bg-[hsl(var(--theater-red))] hover:bg-[hsl(355,60%,30%)] text-[hsl(var(--primary-foreground))] gap-2 px-8">
