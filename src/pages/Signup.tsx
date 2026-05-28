@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Music, UserPlus, Mail, Lock, User, Calendar, Shield, AlertTriangle } from 'lucide-react';
+import { Music, UserPlus, Mail, Lock, User, Calendar, Shield, AlertTriangle, ArrowLeft } from 'lucide-react';
 
 const MIN_AGE = 13; // COPPA — federal law, applies to all US states
 const ADULT_AGE = 18;
@@ -95,6 +95,10 @@ export default function Signup() {
       </div>
 
       <div className="w-full max-w-md relative z-10">
+        <Link to="/" className="inline-flex items-center gap-2 text-sm text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] mb-6 transition-colors">
+          <ArrowLeft className="w-4 h-4" />
+          Back to Home
+        </Link>
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[hsl(var(--theater-red))] mb-4 theater-glow">
             <Music className="w-8 h-8 text-[hsl(var(--primary-foreground))]" />
