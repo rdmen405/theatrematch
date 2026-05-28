@@ -294,10 +294,10 @@ export default function TheaterPortal() {
                           <Input type="number" value={newRole.ageRange.max} onChange={(e) => setNewRole({ ...newRole, ageRange: { ...newRole.ageRange, max: parseInt(e.target.value) || 40 } })} placeholder="Max age" min={5} />
                         </div>
                         <div className="grid grid-cols-2 gap-2">
-                          <Select value={newRole.vocalRange || ''} onValueChange={(v) => setNewRole({ ...newRole, vocalRange: v as VocalRange || null })}>
+                          <Select value={newRole.vocalRange || 'none'} onValueChange={(v) => setNewRole({ ...newRole, vocalRange: v === 'none' ? null : v as VocalRange })}>
                             <SelectTrigger><SelectValue placeholder="Vocal range (optional)" /></SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="">None</SelectItem>
+                              <SelectItem value="none">None</SelectItem>
                               {VOCAL_RANGES.map((r) => (<SelectItem key={r} value={r}>{r}</SelectItem>))}
                             </SelectContent>
                           </Select>
