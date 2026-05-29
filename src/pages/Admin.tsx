@@ -470,12 +470,19 @@ export default function Admin() {
           entity_name: 'Test Alert — Summer Training Congress',
           theater_name: 'American Conservatory Theater (A.C.T.)',
           location: 'San Francisco, CA',
+          test_email: testEmail,
         },
       });
       if (error) throw new Error(error.message);
-      setTestResult(`Sent to ${data.sent} profile(s). ${data.total_profiles} total with alerts enabled.`);
+      if (data.sent > 0) {
+        setTestResult(`✅ Test email sent! Check ${testEmail}. (${data.sent} sent total across all profiles.)`);
+      } else if (data.test_sent) {
+        setTestResult(`✅ Test email sent directly to ${testEmail}.`);
+      } else {
+        setTestResult(`⚠️ No emails sent. Make sure your profile has alerts enabled and alert_email set to ${testEmail}.`);
+      }
     } catch (err: any) {
-      setTestResult(`Error: ${err.message}`);
+      setTestResult(`❌ Error: ${err.message}`);
     }
     setTestingAlert(false);
   }
