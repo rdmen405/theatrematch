@@ -39,6 +39,8 @@ import {
   FileSpreadsheet,
   Search,
   ListFilter,
+  Bell,
+  Send,
 } from 'lucide-react';
 
 const VOCAL_RANGES: VocalRange[] = [
@@ -450,6 +452,32 @@ export default function Admin() {
       console.error('Cleanup failed:', err);
     }
     setCleaningUp(false);
+  }
+
+  const [testEmail, setTestEmail] = useState('');
+  const [testingAlert, setTestingAlert] = useState(false);
+  const [testResult, setTestResult] = useState<string | null>(null);
+
+  async function handleTestAlert() {
+    if (!testEmail) return;
+    setTestingAlert(true);
+    setTestResult(null);
+    try {
+      const { data, error } = await supabase.functions.invoke('send-alerts', {
+        body: {
+          type: 'new_program',
+          entity_id: 'test-' + Date.now(),
+          entity_name: 'Test Alert — Summer Training Congress',
+          theater_name: 'American Conservatory Theater (A.C.T.)',
+          location: 'San Francisco, CA',
+        },
+      });
+      if (error) throw new Error(error.message);
+      setTestResult(`Sent to ${data.sent} profile(s). ${data.total_profiles} total with alerts enabled.`);
+    } catch (err: any) {
+      setTestResult(`Error: ${err.message}`);
+    }
+    setTestingAlert(false);
   }
 
   async function handleScrape() {
@@ -1052,6 +1080,51 @@ export default function Admin() {
                 </div>
               )}
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Test Alerts Card */}
+        <Card className="theater-card border-[hsl(var(--theater-gold))]/30 mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Bell className="w-5 h-5 text-[hsl(var(--theater-gold))]" />
+              Test Email Alerts
+            </CardTitle>
+            <CardDescription>
+              Send a test alert to verify Brevo is configured. Enter the email address that has alerts enabled in their profile.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex gap-3 items-start">
+              <Input
+                value={testEmail}
+                onChange={(e) => setTestEmail(e.target.value)}
+                placeholder="you@example.com"
+                type="email"
+                className="max-w-xs"
+              />
+              <Button
+                onClick={handleTestAlert}
+                disabled={testingAlert || !testEmail}
+                className="gap-2 bg-[hsl(var(--theater-gold))] hover:bg-[hsl(42,65%,42%)] text-[hsl(0,8%,6%)] font-semibold"
+              >
+                {testingAlert ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+                {testingAlert ? 'Sending...' : 'Send Test Alert'}
+              </Button>
+            </div>
+            {testResult && (
+              <div className={`mt-3 p-3 rounded-lg text-sm ${
+                testResult.startsWith('Error')
+                  ? 'bg-red-500/10 border border-red-500/30 text-red-400'
+                  : 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
+              }`}>
+                {testResult}
+              </div>
+            )}
           </CardContent>
         </Card>
 
