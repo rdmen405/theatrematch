@@ -1165,7 +1165,7 @@ export default function Admin() {
                     <><Plus className="w-5 h-5 text-[hsl(var(--theater-gold))]" />Add New Program</>
                   )}
                 </CardTitle>
-                <Button variant="ghost" size="sm" onClick={cancelEdit} className="text-[hsl(var(--muted-foreground))]">
+                <Button variant="ghost" size="sm" onClick={cancelEdit} className="text-[hsl(var(--muted-foreground))] hover:text-[hsl(var(--foreground))] hover:bg-[hsl(var(--muted))]/50">
                   <X className="w-4 h-4" />
                 </Button>
               </div>

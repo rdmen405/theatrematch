@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
-  const isAdmin = user?.email === 'admin@theatrematch.com' || user?.app_metadata?.role === 'admin';
+  const isAdmin = user?.email === 'rdmen405@aol.com' || user?.app_metadata?.role === 'admin';
 
   return (
     <AuthContext.Provider value={{ user, isAuthenticated: !!user, isLoading, isAdmin, login, signup, logout }}>
